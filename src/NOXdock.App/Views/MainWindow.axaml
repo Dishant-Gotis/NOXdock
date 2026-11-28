@@ -101,18 +101,25 @@
       <Setter Property="CornerRadius" Value="4" />
     </Style>
 
-    <!-- Unified morphing island container: single surface transforming between notch, media pill, and dashboard -->
+    <!-- Unified morphing island container: tucked strip <-> small notch <-> media pill <-> dashboard -->
     <Style Selector="Border#IslandContainer">
       <Setter Property="Width" Value="220" />
       <Setter Property="Height" Value="36" />
       <Setter Property="CornerRadius" Value="0,0,16,16" />
+      <Setter Property="Background" Value="#000000" />
       <Setter Property="Transitions">
         <Transitions>
-          <DoubleTransition Property="Width" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
-          <DoubleTransition Property="Height" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
-          <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
+          <DoubleTransition Property="Width" Duration="0:0:0.46" Easing="0.4,0.0,0.2,1.0" />
+          <DoubleTransition Property="Height" Duration="0:0:0.46" Easing="0.4,0.0,0.2,1.0" />
+          <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.46" Easing="0.4,0.0,0.2,1.0" />
         </Transitions>
       </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.tucked">
+      <Setter Property="Width" Value="140" />
+      <Setter Property="Height" Value="7" />
+      <Setter Property="CornerRadius" Value="0,0,6,6" />
+      <Setter Property="Background" Value="#1E1E22" />
     </Style>
     <Style Selector="Border#IslandContainer.media">
       <Setter Property="Width" Value="268" />
@@ -1153,10 +1160,20 @@
           </StackPanel>
         </Grid>
 
-        <!-- Persistent twin dots anchored at top-center across collapsed & expanded states -->
+        <!-- TUCKED EDGE STRIP INDICATOR (when overlapping app/fullscreen detected) -->
+        <Border Width="4"
+                Height="4"
+                CornerRadius="2"
+                Background="#71717A"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsVisible="{Binding IsTucked}"
+                IsHitTestVisible="False" />
+
+        <!-- Persistent twin dots anchored at top-center across small notch & expanded states -->
         <Button x:Name="TwinDotsButton"
                 Command="{Binding TogglePinCommand}"
-                IsVisible="{Binding Settings.ShowRobosEyes}"
+                IsVisible="{Binding ShowTwinDots}"
                 Background="Transparent"
                 BorderThickness="0"
                 HorizontalAlignment="Center"

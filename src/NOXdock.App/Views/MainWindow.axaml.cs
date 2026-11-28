@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NOXdock.App.ViewModels;
+using NOXdock.Core.Shell;
 
 namespace NOXdock.App.Views;
 
@@ -27,21 +28,28 @@ public sealed partial class MainWindow : Window
     public const double ExpandedWindowWidthDip = 672.0;
     public const double ExpandedWindowHeightDip = 224.0;
 
+    private const int HoverPollIntervalMs = 30;
+    private const int HoverDwellThresholdMs = 260;
+
+    private readonly IWindowClickThroughService? _clickThroughService;
     private readonly DispatcherTimer _collapseDebounceTimer;
     private readonly DispatcherTimer _shrinkWindowTimer;
+    private readonly DispatcherTimer _hoverPollTimer;
+    private int _hoverDwellMs;
     private SettingsWindow? _settingsWindow;
 
     public MainWindowViewModel ViewModel => (MainWindowViewModel)DataContext!;
 
     public MainWindow()
-        : this(new MainWindowViewModel())
+        : this(new MainWindowViewModel(), null)
     {
     }
 
-    public MainWindow(MainWindowViewModel viewModel)
+    public MainWindow(MainWindowViewModel viewModel, IWindowClickThroughService? clickThroughService = null)
     {
         InitializeComponent();
         DataContext = viewModel;
+        _clickThroughService = clickThroughService;
 
         _collapseDebounceTimer = new DispatcherTimer
         {
@@ -55,7 +63,14 @@ public sealed partial class MainWindow : Window
         };
         _shrinkWindowTimer.Tick += OnShrinkWindowTick;
 
+        _hoverPollTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(HoverPollIntervalMs)
+        };
+        _hoverPollTimer.Tick += OnHoverPollTick;
+
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.Settings.PropertyChanged += OnSettingsPropertyChanged;
         viewModel.OpenSettingsRequested += OnOpenSettingsRequested;
         viewModel.QuitRequested += OnQuitRequested;
         viewModel.OpenTrayFilePickerRequested += OnOpenTrayFilePickerRequestedAsync;
@@ -64,7 +79,11 @@ public sealed partial class MainWindow : Window
 
         TrayDropZone.AddHandler(DragDrop.DropEvent, OnTrayFilesDropped);
 
-        Loaded += (_, _) => ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
+        Loaded += (_, _) =>
+        {
+            ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
+            SyncClickThroughState();
+        };
         Deactivated += OnWindowDeactivated;
     }
 
@@ -73,11 +92,90 @@ public sealed partial class MainWindow : Window
         _collapseDebounceTimer.Stop();
         _shrinkWindowTimer.Stop();
 
+        // When native click-through is active, deliberate 260ms hover-dwell in OnHoverPollTick handles expansion.
+        if (_clickThroughService is not null && GetNativeHandle() != 0)
+        {
+            return;
+        }
+
         if (ViewModel is { IsExpanded: false } vm && vm.Settings.OpenOnHover)
         {
             vm.Expand();
         }
     }
+
+    private void OnHoverPollTick(object? sender, EventArgs e)
+    {
+        if (ViewModel.IsExpanded || !ViewModel.Settings.OpenOnHover || _clickThroughService is null)
+        {
+            _hoverDwellMs = 0;
+            _hoverPollTimer.Stop();
+            return;
+        }
+
+        nint hwnd = GetNativeHandle();
+        if (hwnd == 0 || !_clickThroughService.TryGetCursorScreenPosition(out int cx, out int cy))
+        {
+            return;
+        }
+
+        double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
+        int widthPx = (int)Math.Round(Width * scaling);
+        int heightPx = (int)Math.Round(Height * scaling);
+
+        bool insideNotch = cx >= Position.X
+            && cx <= Position.X + widthPx
+            && cy >= Position.Y
+            && cy <= Position.Y + heightPx;
+
+        if (!insideNotch || _clickThroughService.IsPrimaryMouseButtonDown() || _clickThroughService.IsAltKeyDown())
+        {
+            _hoverDwellMs = 0;
+            return;
+        }
+
+        _hoverDwellMs += HoverPollIntervalMs;
+        if (_hoverDwellMs >= HoverDwellThresholdMs)
+        {
+            _hoverDwellMs = 0;
+            _hoverPollTimer.Stop();
+            _clickThroughService.SetClickThrough(hwnd, false);
+            ViewModel.Expand();
+        }
+    }
+
+    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsViewModel.OpenOnHover))
+        {
+            SyncClickThroughState();
+        }
+    }
+
+    private void SyncClickThroughState()
+    {
+        nint hwnd = GetNativeHandle();
+        if (_clickThroughService is null || hwnd == 0)
+        {
+            return;
+        }
+
+        bool shouldClickThrough = !ViewModel.IsExpanded && ViewModel.Settings.OpenOnHover;
+        _clickThroughService.SetClickThrough(hwnd, shouldClickThrough);
+
+        if (shouldClickThrough)
+        {
+            _hoverDwellMs = 0;
+            _hoverPollTimer.Start();
+        }
+        else
+        {
+            _hoverDwellMs = 0;
+            _hoverPollTimer.Stop();
+        }
+    }
+
+    private nint GetNativeHandle() => TryGetPlatformHandle()?.Handle ?? 0;
 
     private void OnIslandPointerExited(object? sender, PointerEventArgs e)
     {
@@ -257,6 +355,7 @@ public sealed partial class MainWindow : Window
         {
             // Expand the transparent OS window immediately so the inner IslandContainer can morph smoothly without clipping.
             _shrinkWindowTimer.Stop();
+            SyncClickThroughState();
             ApplyWindowBounds(isExpanded: true);
         }
         else
@@ -264,6 +363,7 @@ public sealed partial class MainWindow : Window
             // Keep the expanded transparent OS window alive until the 520ms collapse morph finishes, then shrink to notch size.
             _shrinkWindowTimer.Stop();
             _shrinkWindowTimer.Start();
+            SyncClickThroughState();
         }
     }
 

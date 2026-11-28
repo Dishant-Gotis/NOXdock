@@ -32,16 +32,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExpanded))]
+    [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial IslandShellState ShellState { get; set; } = IslandShellState.Collapsed;
 
     public bool IsExpanded => ShellState != IslandShellState.Collapsed;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTucked))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
+    public partial bool IsOverlapped { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTucked))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
+    public partial bool IsHoveringNotch { get; set; }
+
+    public bool IsTucked => !IsExpanded && IsOverlapped && !IsHoveringNotch;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     public partial bool HasActiveMedia { get; set; }
 
-    public bool ShowNotchMedia => !IsExpanded && HasActiveMedia;
+    public bool ShowNotchMedia => !IsExpanded && !IsTucked && HasActiveMedia;
+
+    public bool ShowTwinDots => Settings.ShowRobosEyes && !IsTucked;
 
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
@@ -270,6 +288,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 UpdateClock();
             }
+            else if (e.PropertyName == nameof(SettingsViewModel.ShowRobosEyes))
+            {
+                OnPropertyChanged(nameof(ShowTwinDots));
+            }
         };
 
         UpdateClock();
@@ -459,6 +481,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void Collapse()
     {
         IsQuickMenuOpen = false;
+        IsHoveringNotch = false;
         ShellState = IslandShellState.Collapsed;
         StatusSummary = "Shell state: Collapsed";
     }
