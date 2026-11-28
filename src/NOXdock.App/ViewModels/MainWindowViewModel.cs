@@ -1,29 +1,26 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NOXdock.Core.Media;
 using NOXdock.Core.Shell;
 
 namespace NOXdock.App.ViewModels;
 
 /// <summary>
 /// Root ViewModel driving the Dynamic Island shell state, live clock, module navigation,
-/// and interactive module controls.
+/// real Windows media sessions, and real-time audio waveform metering.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
-    private static readonly (string Title, string Artist, int DurationSeconds)[] _demoTracks =
-    [
-        ("Midnight City", "M83", 243),
-        ("Resonance", "HOME", 212),
-        ("After Dark", "Mr.Kitty", 259)
-    ];
-
     private readonly TimeProvider _timeProvider;
+    private readonly IMediaSessionProvider? _mediaSessionProvider;
+    private readonly IAudioMeterProvider? _audioMeterProvider;
     private readonly DispatcherTimer? _clockTimer;
-    private int _trackIndex;
+    private byte[]? _lastThumbnailBytes;
 
     public SettingsViewModel Settings { get; }
 
@@ -35,9 +32,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExpanded))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     public partial IslandShellState ShellState { get; set; } = IslandShellState.Collapsed;
 
     public bool IsExpanded => ShellState != IslandShellState.Collapsed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    public partial bool HasActiveMedia { get; set; }
+
+    public bool ShowNotchMedia => !IsExpanded && HasActiveMedia;
 
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
@@ -76,11 +80,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public Color AmbientGlowColor => ActiveModuleId switch
     {
-        "home" or "music" or "mail" => Color.FromRgb(0x28, 0x0A, 0x10),
-        "focus" or "modes" => Color.FromRgb(0x1F, 0x0F, 0x3D),
-        "agenda" => Color.FromRgb(0x06, 0x24, 0x38),
-        "claude" => Color.FromRgb(0x3D, 0x1C, 0x08),
-        _ => Color.FromRgb(0x0A, 0x0A, 0x0D)
+        "home" or "music" or "mail" => Color.FromArgb(0x55, 0x88, 0x1D, 0x3A),
+        "focus" or "modes" => Color.FromArgb(0x55, 0x4C, 0x26, 0x8F),
+        "agenda" => Color.FromArgb(0x55, 0x14, 0x64, 0x8F),
+        "claude" => Color.FromArgb(0x55, 0x9A, 0x4B, 0x16),
+        _ => Color.FromArgb(0x38, 0x60, 0x70, 0x90)
     };
 
     // Clock & Status
@@ -109,7 +113,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsMuted { get; set; }
 
-    // Music Player
+    // Music Player & Live Waveform
     [ObservableProperty]
     public partial bool IsMusicPlaying { get; set; }
 
@@ -117,22 +121,43 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial string MusicTrackTitle { get; set; } = "Nothing is playing";
 
     [ObservableProperty]
-    public partial string MusicTrackSubtitle { get; set; } = "Start music in Spotify, or press play.";
+    public partial string MusicTrackSubtitle { get; set; } = "Play music in any browser tab, Spotify, or player.";
 
     [ObservableProperty]
     public partial string HomeMediaSummary { get; set; } = "Nothing playing";
 
     [ObservableProperty]
+    public partial Bitmap? MediaThumbnail { get; set; }
+
+    [ObservableProperty]
     public partial int MusicPositionSeconds { get; set; }
 
     [ObservableProperty]
-    public partial int MusicDurationSeconds { get; set; }
+    public partial int MusicDurationSeconds { get; set; } = 1;
 
     [ObservableProperty]
     public partial string MusicElapsedLabel { get; set; } = "0:00";
 
     [ObservableProperty]
     public partial string MusicDurationLabel { get; set; } = "0:00";
+
+    [ObservableProperty]
+    public partial double WaveformBar0 { get; set; } = 3.0;
+
+    [ObservableProperty]
+    public partial double WaveformBar1 { get; set; } = 3.0;
+
+    [ObservableProperty]
+    public partial double WaveformBar2 { get; set; } = 3.0;
+
+    [ObservableProperty]
+    public partial double WaveformBar3 { get; set; } = 3.0;
+
+    [ObservableProperty]
+    public partial double WaveformBar4 { get; set; } = 3.0;
+
+    [ObservableProperty]
+    public partial double WaveformBar5 { get; set; } = 3.0;
 
     // Focus Timer & Modes
     [ObservableProperty]
@@ -226,16 +251,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial string ChatPromptText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string ChatReplyText { get; set; } = "Ask Robo anything or connect Claude Code / Codex in Settings.";
+    public partial string ChatReplyText { get; set; } = "Ask Robo anything or connect Claude Code or Codex in Settings.";
 
-    public MainWindowViewModel()
-        : this(new SettingsViewModel(), TimeProvider.System)
+    public MainWindowViewModel(
+        SettingsViewModel? settings = null,
+        IMediaSessionProvider? mediaSessionProvider = null,
+        IAudioMeterProvider? audioMeterProvider = null,
+        TimeProvider? timeProvider = null)
     {
-    }
-
-    public MainWindowViewModel(SettingsViewModel settings, TimeProvider? timeProvider = null)
-    {
-        Settings = settings;
+        Settings = settings ?? new SettingsViewModel();
+        _mediaSessionProvider = mediaSessionProvider;
+        _audioMeterProvider = audioMeterProvider;
         _timeProvider = timeProvider ?? TimeProvider.System;
 
         Settings.PropertyChanged += (_, e) =>
@@ -249,6 +275,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         UpdateClock();
         UpdateFocusDisplays();
 
+        if (_mediaSessionProvider is not null)
+        {
+            _mediaSessionProvider.SessionChanged += OnMediaSessionChanged;
+            _ = _mediaSessionProvider.StartAsync();
+        }
+
+        if (_audioMeterProvider is not null)
+        {
+            _audioMeterProvider.LevelsChanged += OnAudioLevelsChanged;
+            _audioMeterProvider.StartSampling();
+        }
+
         if (Dispatcher.UIThread is not null)
         {
             _clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => OnSecondTick());
@@ -257,6 +295,119 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     partial void OnNoteTextChanged(string value) => RebuildChecklist(value);
+
+    private void OnMediaSessionChanged(MediaSessionSnapshot snapshot)
+    {
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ApplyMediaSnapshot(snapshot));
+            return;
+        }
+
+        ApplyMediaSnapshot(snapshot);
+    }
+
+    public void ApplyMediaSnapshot(MediaSessionSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        HasActiveMedia = snapshot.HasSession && (snapshot.IsPlaying || !string.IsNullOrWhiteSpace(snapshot.Title));
+        IsMusicPlaying = snapshot.IsPlaying;
+
+        if (!HasActiveMedia)
+        {
+            MusicTrackTitle = "Nothing is playing";
+            MusicTrackSubtitle = "Play music in any browser tab, Spotify, or player.";
+            HomeMediaSummary = "Nothing playing";
+            MusicPositionSeconds = 0;
+            MusicDurationSeconds = 1;
+            MusicElapsedLabel = "0:00";
+            MusicDurationLabel = "0:00";
+            UpdateThumbnail(null);
+            return;
+        }
+
+        string title = string.IsNullOrWhiteSpace(snapshot.Title) ? "Playing media" : snapshot.Title;
+        string artist = string.IsNullOrWhiteSpace(snapshot.Artist) ? snapshot.SourceAppId : snapshot.Artist;
+
+        MusicTrackTitle = title;
+        MusicTrackSubtitle = string.IsNullOrWhiteSpace(artist) ? "Active media session" : artist;
+        HomeMediaSummary = title;
+
+        int durationSec = Math.Max(1, (int)snapshot.Duration.TotalSeconds);
+        int positionSec = Math.Clamp((int)snapshot.Position.TotalSeconds, 0, durationSec);
+
+        MusicDurationSeconds = durationSec;
+        MusicPositionSeconds = positionSec;
+        MusicDurationLabel = FormatMinSec(durationSec);
+        MusicElapsedLabel = FormatMinSec(positionSec);
+
+        UpdateThumbnail(snapshot.ThumbnailBytes);
+    }
+
+    private void UpdateThumbnail(byte[]? bytes)
+    {
+        if (bytes is null || bytes.Length == 0)
+        {
+            if (_lastThumbnailBytes is not null)
+            {
+                _lastThumbnailBytes = null;
+                MediaThumbnail?.Dispose();
+                MediaThumbnail = null;
+            }
+
+            return;
+        }
+
+        if (_lastThumbnailBytes is not null && _lastThumbnailBytes.AsSpan().SequenceEqual(bytes))
+        {
+            return;
+        }
+
+        try
+        {
+            using var ms = new MemoryStream(bytes, writable: false);
+            var bitmap = new Bitmap(ms);
+            var old = MediaThumbnail;
+            MediaThumbnail = bitmap;
+            _lastThumbnailBytes = bytes;
+            old?.Dispose();
+        }
+        catch (Exception)
+        {
+            // Ignore malformed thumbnail payloads.
+        }
+    }
+
+    private void OnAudioLevelsChanged(IReadOnlyList<double> levels)
+    {
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ApplyWaveformLevels(levels));
+            return;
+        }
+
+        ApplyWaveformLevels(levels);
+    }
+
+    public void ApplyWaveformLevels(IReadOnlyList<double> levels)
+    {
+        ArgumentNullException.ThrowIfNull(levels);
+        if (levels.Count < 6)
+        {
+            return;
+        }
+
+        const double minHeight = 3.0;
+        const double maxExtra = 15.0;
+
+        WaveformBar0 = minHeight + (Math.Clamp(levels[0], 0.0, 1.0) * maxExtra);
+        WaveformBar1 = minHeight + (Math.Clamp(levels[1], 0.0, 1.0) * maxExtra);
+        WaveformBar2 = minHeight + (Math.Clamp(levels[2], 0.0, 1.0) * maxExtra);
+        WaveformBar3 = minHeight + (Math.Clamp(levels[3], 0.0, 1.0) * maxExtra);
+        WaveformBar4 = minHeight + (Math.Clamp(levels[4], 0.0, 1.0) * maxExtra);
+        WaveformBar5 = minHeight + (Math.Clamp(levels[5], 0.0, 1.0) * maxExtra);
+    }
 
     private void OnSecondTick()
     {
@@ -275,17 +426,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             UpdateFocusDisplays();
         }
 
-        if (IsMusicPlaying && MusicDurationSeconds > 0)
+        if (IsMusicPlaying && MusicDurationSeconds > 1 && MusicPositionSeconds < MusicDurationSeconds)
         {
             MusicPositionSeconds++;
-            if (MusicPositionSeconds >= MusicDurationSeconds)
-            {
-                NextTrack();
-            }
-            else
-            {
-                MusicElapsedLabel = FormatMinSec(MusicPositionSeconds);
-            }
+            MusicElapsedLabel = FormatMinSec(MusicPositionSeconds);
         }
     }
 
@@ -298,7 +442,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FormattedAmPm = use24Hour ? string.Empty : now.ToString("tt", CultureInfo.InvariantCulture);
         FormattedDate = now.ToString("ddd d MMM", CultureInfo.InvariantCulture).ToUpperInvariant();
 
-        // Update timeline indicator across 08:00..20:00 (12 hours mapped across ~560px)
         double hoursFromEight = Math.Clamp(now.Hour + (now.Minute / 60.0) - 8.0, 0.0, 12.0);
         CurrentTimelineOffset = hoursFromEight / 12.0 * 560.0;
 
@@ -386,46 +529,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
         QuickStatusBanner = IsMuted ? "Audio muted" : $"Volume {(int)VolumeLevel}%";
     }
 
-    // Music Commands
+    // Music Commands (wired to real Windows GSMTC)
     [RelayCommand]
-    public void TogglePlayPause()
+    public async Task TogglePlayPauseAsync()
     {
-        if (MusicDurationSeconds == 0)
+        if (_mediaSessionProvider is not null)
         {
-            LoadTrack(_trackIndex);
+            await _mediaSessionProvider.TogglePlayPauseAsync();
         }
-
-        IsMusicPlaying = !IsMusicPlaying;
-        HomeMediaSummary = IsMusicPlaying ? MusicTrackTitle : $"{MusicTrackTitle} (paused)";
     }
 
     [RelayCommand]
-    public void NextTrack()
+    public async Task NextTrackAsync()
     {
-        _trackIndex = (_trackIndex + 1) % _demoTracks.Length;
-        LoadTrack(_trackIndex);
-        IsMusicPlaying = true;
-        HomeMediaSummary = MusicTrackTitle;
+        if (_mediaSessionProvider is not null)
+        {
+            await _mediaSessionProvider.NextAsync();
+        }
     }
 
     [RelayCommand]
-    public void PreviousTrack()
+    public async Task PreviousTrackAsync()
     {
-        _trackIndex = (_trackIndex - 1 + _demoTracks.Length) % _demoTracks.Length;
-        LoadTrack(_trackIndex);
-        IsMusicPlaying = true;
-        HomeMediaSummary = MusicTrackTitle;
-    }
-
-    private void LoadTrack(int index)
-    {
-        (string title, string artist, int durationSeconds) = _demoTracks[index];
-        MusicTrackTitle = title;
-        MusicTrackSubtitle = artist;
-        MusicPositionSeconds = 0;
-        MusicDurationSeconds = durationSeconds;
-        MusicElapsedLabel = "0:00";
-        MusicDurationLabel = FormatMinSec(durationSeconds);
+        if (_mediaSessionProvider is not null)
+        {
+            await _mediaSessionProvider.PreviousAsync();
+        }
     }
 
     // Focus & Modes Commands

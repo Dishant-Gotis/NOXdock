@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using NOXdock.App.ViewModels;
 using NOXdock.App.Views;
+using NOXdock.Core.Media;
 using NOXdock.Core.Shell;
 using Xunit;
 
@@ -63,11 +64,10 @@ public sealed class MainWindowHeadlessTests
     }
 
     [AvaloniaFact]
-    public void MainWindowViewModel_FocusModesMusicNoteAgendaAndTray_AreInteractive()
+    public void MainWindowViewModel_FocusModesNoteAgendaAndTray_AreInteractive()
     {
         var viewModel = new MainWindowViewModel();
 
-        // Focus & Modes
         viewModel.SetFocusMinutesCommand.Execute("45");
         Assert.Equal(45, viewModel.FocusDurationMinutes);
         Assert.Equal("45:00", viewModel.FocusFormattedRemaining);
@@ -79,32 +79,67 @@ public sealed class MainWindowHeadlessTests
         viewModel.StartPauseFocusCommand.Execute(null);
         Assert.True(viewModel.IsFocusRunning);
 
-        // Music transport
-        viewModel.TogglePlayPauseCommand.Execute(null);
-        Assert.True(viewModel.IsMusicPlaying);
-        string firstTrack = viewModel.MusicTrackTitle;
-        viewModel.NextTrackCommand.Execute(null);
-        Assert.NotEqual(firstTrack, viewModel.MusicTrackTitle);
-
-        // Note checklist parsing & toggling
         viewModel.NoteText = "[ ] Ship NOXdock";
         Assert.Single(viewModel.ChecklistItems);
         Assert.False(viewModel.ChecklistItems[0].IsChecked);
         viewModel.ToggleChecklistItemCommand.Execute(viewModel.ChecklistItems[0]);
         Assert.True(viewModel.ChecklistItems[0].IsChecked);
 
-        // Agenda Day/Month & Add Event
         viewModel.SetAgendaViewCommand.Execute("Month");
         Assert.True(viewModel.IsAgendaMonthMode);
         viewModel.NewAgendaTitle = "Design Review";
         viewModel.AddAgendaEventCommand.Execute(null);
         Assert.Single(viewModel.AgendaEvents);
 
-        // Tray & Audio
         viewModel.AddTrayFiles(["C:\\temp\\demo.txt"]);
         Assert.Single(viewModel.TrayFiles);
         viewModel.ToggleMuteCommand.Execute(null);
         Assert.True(viewModel.IsMuted);
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindowViewModel_RealMediaSessionAndWaveform_UpdateNotchAndTransportAsync()
+    {
+        var mediaProvider = new FakeMediaSessionProvider();
+        var meterProvider = new FakeAudioMeterProvider();
+        var viewModel = new MainWindowViewModel(mediaSessionProvider: mediaProvider, audioMeterProvider: meterProvider);
+
+        Assert.False(viewModel.HasActiveMedia);
+        Assert.False(viewModel.ShowNotchMedia);
+
+        mediaProvider.Emit(new MediaSessionSnapshot(
+            HasSession: true,
+            IsPlaying: true,
+            Title: "Resonance",
+            Artist: "HOME",
+            AlbumTitle: "Odyssey",
+            SourceAppId: "chrome.exe",
+            ThumbnailBytes: null,
+            Position: TimeSpan.FromSeconds(42),
+            Duration: TimeSpan.FromSeconds(212),
+            CanPlayPause: true,
+            CanNext: true,
+            CanPrevious: true));
+
+        Assert.True(viewModel.HasActiveMedia);
+        Assert.True(viewModel.ShowNotchMedia);
+        Assert.Equal("Resonance", viewModel.MusicTrackTitle);
+        Assert.Equal("HOME", viewModel.MusicTrackSubtitle);
+        Assert.Equal("0:42", viewModel.MusicElapsedLabel);
+        Assert.Equal("3:32", viewModel.MusicDurationLabel);
+
+        meterProvider.Emit([0.0, 0.5, 1.0, 0.8, 0.4, 0.2]);
+        Assert.Equal(3.0, viewModel.WaveformBar0);
+        Assert.Equal(10.5, viewModel.WaveformBar1);
+        Assert.Equal(18.0, viewModel.WaveformBar2);
+
+        await viewModel.TogglePlayPauseCommand.ExecuteAsync(null);
+        await viewModel.NextTrackCommand.ExecuteAsync(null);
+        await viewModel.PreviousTrackCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, mediaProvider.PlayPauseCalls);
+        Assert.Equal(1, mediaProvider.NextCalls);
+        Assert.Equal(1, mediaProvider.PreviousCalls);
     }
 
     [AvaloniaFact]
@@ -122,5 +157,62 @@ public sealed class MainWindowHeadlessTests
 
         settings.SetOpenTriggerCommand.Execute("OnClick");
         Assert.False(settings.OpenOnHover);
+    }
+
+    private sealed class FakeMediaSessionProvider : IMediaSessionProvider
+    {
+        public MediaSessionSnapshot CurrentSession { get; private set; } = MediaSessionSnapshot.Empty;
+        public int PlayPauseCalls { get; private set; }
+        public int NextCalls { get; private set; }
+        public int PreviousCalls { get; private set; }
+
+        public event Action<MediaSessionSnapshot>? SessionChanged;
+
+        public void Emit(MediaSessionSnapshot snapshot)
+        {
+            CurrentSession = snapshot;
+            SessionChanged?.Invoke(snapshot);
+        }
+
+        public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task TogglePlayPauseAsync(CancellationToken cancellationToken = default)
+        {
+            PlayPauseCalls++;
+            return Task.CompletedTask;
+        }
+
+        public Task NextAsync(CancellationToken cancellationToken = default)
+        {
+            NextCalls++;
+            return Task.CompletedTask;
+        }
+
+        public Task PreviousAsync(CancellationToken cancellationToken = default)
+        {
+            PreviousCalls++;
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class FakeAudioMeterProvider : IAudioMeterProvider
+    {
+        public event Action<IReadOnlyList<double>>? LevelsChanged;
+
+        public void Emit(IReadOnlyList<double> levels) => LevelsChanged?.Invoke(levels);
+
+        public void StartSampling()
+        {
+        }
+
+        public void StopSampling()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

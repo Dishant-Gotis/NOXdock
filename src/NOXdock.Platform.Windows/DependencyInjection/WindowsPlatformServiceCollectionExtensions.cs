@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NOXdock.Core.Abstractions;
+using NOXdock.Core.Media;
 using NOXdock.Platform.Windows.Diagnostics;
+using NOXdock.Platform.Windows.Media;
 
 namespace NOXdock.Platform.Windows.DependencyInjection;
 
@@ -14,6 +16,8 @@ public static class WindowsPlatformServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IPlatformEnvironment, WindowsEnvironmentProbe>();
+        services.TryAddSingleton<IMediaSessionProvider, WindowsMediaSessionProvider>();
+        services.TryAddSingleton<IAudioMeterProvider, WindowsAudioMeterProvider>();
         return services;
     }
 }

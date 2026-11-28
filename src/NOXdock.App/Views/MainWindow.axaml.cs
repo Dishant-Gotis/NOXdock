@@ -16,6 +16,7 @@ namespace NOXdock.App.Views;
 public sealed partial class MainWindow : Window
 {
     public const double CollapsedWidthDip = 220.0;
+    public const double CollapsedMediaWidthDip = 268.0;
     public const double CollapsedHeightDip = 36.0;
     public const double ExpandedWidthDip = 620.0;
     public const double ExpandedHeightDip = 200.0;
@@ -242,6 +243,10 @@ public sealed partial class MainWindow : Window
         {
             UpdateLayoutForState();
         }
+        else if (e.PropertyName == nameof(MainWindowViewModel.ShowNotchMedia) && !ViewModel.IsExpanded)
+        {
+            ApplyWindowBounds(isExpanded: false);
+        }
     }
 
     public void UpdateLayoutForState()
@@ -264,7 +269,8 @@ public sealed partial class MainWindow : Window
 
     private void ApplyWindowBounds(bool isExpanded)
     {
-        double targetWidth = isExpanded ? ExpandedWindowWidthDip : CollapsedWidthDip;
+        double collapsedWidth = ViewModel.ShowNotchMedia ? CollapsedMediaWidthDip : CollapsedWidthDip;
+        double targetWidth = isExpanded ? ExpandedWindowWidthDip : collapsedWidth;
         double targetHeight = isExpanded ? ExpandedWindowHeightDip : CollapsedHeightDip;
 
         Width = targetWidth;
