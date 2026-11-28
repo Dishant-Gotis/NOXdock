@@ -59,11 +59,12 @@
         <!-- Brand Header -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4 4 4 16">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <Border Width="42" Height="34" CornerRadius="8" Background="#141418" Padding="2">
-              <Image Source="avares://NOXdock.App/Assets/noxdock-icon.png" Stretch="Uniform" />
-            </Border>
-            <StackPanel>
-              <TextBlock Text="NOXdock" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
+            <Image Source="avares://NOXdock.App/Assets/noxdock-icon.png"
+                   Width="38"
+                   Height="40"
+                   Stretch="Uniform" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="NOXdock" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" />
               <TextBlock Text="Settings" FontSize="11" Foreground="#71717A" />
             </StackPanel>
           </StackPanel>

@@ -12,7 +12,6 @@
 
   <ItemGroup>
     <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock-icon.png" Link="Assets\noxdock-icon.png" />
-    <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock-lockup.png" Link="Assets\noxdock-lockup.png" />
     <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock.ico" Link="Assets\noxdock.ico" />
     <EmbeddedResource Include="Payload\NOXdockPayload.zip"
                       Condition="Exists('Payload\NOXdockPayload.zip')"
