@@ -8,7 +8,8 @@ using NOXdock.App.ViewModels;
 namespace NOXdock.App.Views;
 
 /// <summary>
-/// Frameless top-screen Dynamic Island window supporting collapsed notch and hover-expanded states.
+/// Frameless top-screen Dynamic Island window supporting a unified morph transition
+/// between the compact notch and the expanded dashboard.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -17,7 +18,14 @@ public sealed partial class MainWindow : Window
     public const double ExpandedWidthDip = 620.0;
     public const double ExpandedHeightDip = 200.0;
 
+    /// <summary>
+    /// Expanded OS window bounds include headroom for spring overshoot without clipping.
+    /// </summary>
+    public const double ExpandedWindowWidthDip = 672.0;
+    public const double ExpandedWindowHeightDip = 224.0;
+
     private readonly DispatcherTimer _collapseDebounceTimer;
+    private readonly DispatcherTimer _shrinkWindowTimer;
 
     public MainWindowViewModel ViewModel => (MainWindowViewModel)DataContext!;
 
@@ -33,20 +41,26 @@ public sealed partial class MainWindow : Window
 
         _collapseDebounceTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(350)
+            Interval = TimeSpan.FromMilliseconds(220)
         };
-        _collapseDebounceTimer.Tick += OnCollapseTimerTick;
+        _collapseDebounceTimer.Tick += OnCollapseDebounceTick;
+
+        _shrinkWindowTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(560)
+        };
+        _shrinkWindowTimer.Tick += OnShrinkWindowTick;
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
-        Loaded += (_, _) => UpdateLayoutForState();
+        Loaded += (_, _) => ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
         Deactivated += OnWindowDeactivated;
     }
 
-    protected override void OnPointerEntered(PointerEventArgs e)
+    private void OnIslandPointerEntered(object? sender, PointerEventArgs e)
     {
-        base.OnPointerEntered(e);
         _collapseDebounceTimer.Stop();
+        _shrinkWindowTimer.Stop();
 
         if (ViewModel is { IsExpanded: false } vm)
         {
@@ -54,10 +68,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    protected override void OnPointerExited(PointerEventArgs e)
+    private void OnIslandPointerExited(object? sender, PointerEventArgs e)
     {
-        base.OnPointerExited(e);
-
         if (ViewModel is { IsExpanded: true, IsPinned: false })
         {
             _collapseDebounceTimer.Stop();
@@ -65,7 +77,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCollapseTimerTick(object? sender, EventArgs e)
+    private void OnIslandPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _collapseDebounceTimer.Stop();
+        _shrinkWindowTimer.Stop();
+
+        if (ViewModel is { IsExpanded: false } vm)
+        {
+            vm.Expand();
+        }
+    }
+
+    private void OnCollapseDebounceTick(object? sender, EventArgs e)
     {
         _collapseDebounceTimer.Stop();
 
@@ -75,19 +98,23 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnWindowDeactivated(object? sender, EventArgs e)
+    private void OnShrinkWindowTick(object? sender, EventArgs e)
     {
-        if (ViewModel is { IsExpanded: true, IsPinned: false } vm)
+        _shrinkWindowTimer.Stop();
+
+        if (ViewModel is { IsExpanded: false })
         {
-            vm.Collapse();
+            ApplyWindowBounds(isExpanded: false);
         }
     }
 
-    private void OnNotchPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnWindowDeactivated(object? sender, EventArgs e)
     {
-        if (ViewModel is { IsExpanded: false } vm)
+        _collapseDebounceTimer.Stop();
+
+        if (ViewModel is { IsExpanded: true, IsPinned: false } vm)
         {
-            vm.Expand();
+            vm.Collapse();
         }
     }
 
@@ -102,8 +129,25 @@ public sealed partial class MainWindow : Window
     public void UpdateLayoutForState()
     {
         bool isExpanded = ViewModel?.IsExpanded ?? false;
-        double targetWidth = isExpanded ? ExpandedWidthDip : CollapsedWidthDip;
-        double targetHeight = isExpanded ? ExpandedHeightDip : CollapsedHeightDip;
+
+        if (isExpanded)
+        {
+            // Expand the transparent OS window immediately so the inner IslandContainer can morph smoothly without clipping.
+            _shrinkWindowTimer.Stop();
+            ApplyWindowBounds(isExpanded: true);
+        }
+        else
+        {
+            // Keep the expanded transparent OS window alive until the 360ms collapse morph finishes, then shrink to notch size.
+            _shrinkWindowTimer.Stop();
+            _shrinkWindowTimer.Start();
+        }
+    }
+
+    private void ApplyWindowBounds(bool isExpanded)
+    {
+        double targetWidth = isExpanded ? ExpandedWindowWidthDip : CollapsedWidthDip;
+        double targetHeight = isExpanded ? ExpandedWindowHeightDip : CollapsedHeightDip;
 
         Width = targetWidth;
         Height = targetHeight;
@@ -120,7 +164,7 @@ public sealed partial class MainWindow : Window
         }
 
         double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
-        int widthPx = (int)(targetWidthDip * scaling);
+        int widthPx = (int)Math.Round(targetWidthDip * scaling);
         int targetX = screen.WorkingArea.X + ((screen.WorkingArea.Width - widthPx) / 2);
         int targetY = screen.WorkingArea.Y;
 

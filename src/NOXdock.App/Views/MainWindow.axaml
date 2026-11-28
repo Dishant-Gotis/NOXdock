@@ -29,351 +29,421 @@
       <Setter Property="Background" Value="#1C1C20" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
-    <Style Selector="Button.card-action">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
+
+    <!-- Unified morphing island container: single surface transforming between notch and dashboard -->
+    <Style Selector="Border#IslandContainer">
+      <Setter Property="Width" Value="220" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="0,0,16,16" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Width" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
+          <DoubleTransition Property="Height" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
+          <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.expanded">
+      <Setter Property="Width" Value="620" />
+      <Setter Property="Height" Value="200" />
+      <Setter Property="CornerRadius" Value="0,0,24,24" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Width" Duration="0:0:0.65" Easing="0.22,1.08,0.36,1.0" />
+          <DoubleTransition Property="Height" Duration="0:0:0.65" Easing="0.22,1.08,0.36,1.0" />
+          <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.65" Easing="0.22,1.08,0.36,1.0" />
+        </Transitions>
+      </Setter>
+    </Style>
+
+    <!-- Subtle ambient bottom glow fades in smoothly on expansion -->
+    <Style Selector="Border#AmbientGlowLayer">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.35" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.expanded Border#AmbientGlowLayer">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.55" Delay="0:0:0.12" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+
+    <!-- Expanded dashboard content: gradual opacity + subtle vertical slide & scale bloom -->
+    <Style Selector="Border#ExpandedContent">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="RenderTransform" Value="translateY(-14px) scale(0.92)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseIn" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.30" Easing="CubicEaseIn" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.expanded Border#ExpandedContent">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
+      <Setter Property="RenderTransform" Value="translateY(0px) scale(1)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.42" Delay="0:0:0.16" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.58" Delay="0:0:0.08" Easing="0.22,1.05,0.36,1.0" />
+        </Transitions>
+      </Setter>
+    </Style>
+
+    <!-- Persistent twin status dots stay anchored at top-center across both states -->
+    <Style Selector="Button#TwinDotsButton">
+      <Setter Property="RenderTransform" Value="translateY(0px) scale(1)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.52" Easing="0.4,0.0,0.2,1.0" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.expanded Button#TwinDotsButton">
+      <Setter Property="RenderTransform" Value="translateY(4px) scale(0.88)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.65" Easing="0.22,1.08,0.36,1.0" />
+        </Transitions>
+      </Setter>
     </Style>
   </Window.Styles>
 
   <Panel HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-
-    <!-- COLLAPSED NOTCH (Image 3: Compact black pill pinned to top edge with twin glowing dots) -->
-    <Border x:Name="CollapsedNotch"
-            IsVisible="{Binding !IsExpanded}"
-            Width="220"
-            Height="36"
-            CornerRadius="0 0 16 16"
+    <Border x:Name="IslandContainer"
+            Classes.expanded="{Binding IsExpanded}"
             Background="#000000"
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
-            Cursor="Hand"
-            PointerPressed="OnNotchPointerPressed">
-      <StackPanel Orientation="Horizontal"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Spacing="6">
-        <Border Width="5"
-                Height="5"
-                CornerRadius="2.5"
-                Background="#FFFFFF" />
-        <Border Width="5"
-                Height="5"
-                CornerRadius="2.5"
-                Background="#FFFFFF" />
-      </StackPanel>
-    </Border>
+            ClipToBounds="True"
+            PointerEntered="OnIslandPointerEntered"
+            PointerExited="OnIslandPointerExited"
+            PointerPressed="OnIslandPointerPressed">
+      <Panel>
+        <!-- Ambient bottom glow overlay for expanded state -->
+        <Border x:Name="AmbientGlowLayer" IsHitTestVisible="False">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Offset="0.0" Color="#00000000" />
+              <GradientStop Offset="0.65" Color="#FF0C0305" />
+              <GradientStop Offset="1.0" Color="#FF280A10" />
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
 
-    <!-- EXPANDED DYNAMIC ISLAND (Images 2 & 4: Top status bar, giant clock, 3 summary cards, bottom module rail) -->
-    <Border x:Name="ExpandedIsland"
-            IsVisible="{Binding IsExpanded}"
-            Width="620"
-            Height="200"
-            CornerRadius="0 0 24 24"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Top"
-            Padding="16 10 16 10">
-      <Border.Background>
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-          <GradientStop Offset="0.0" Color="#000000" />
-          <GradientStop Offset="0.65" Color="#0C0305" />
-          <GradientStop Offset="1.0" Color="#280A10" />
-        </LinearGradientBrush>
-      </Border.Background>
+        <!-- Fixed-width inner layout centered inside clipping container so content doesn't squish during morph -->
+        <Border x:Name="ExpandedContent"
+                Width="620"
+                Height="200"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Padding="16 10 16 10">
+          <Grid RowDefinitions="Auto,*,Auto">
 
-      <Grid RowDefinitions="Auto,*,Auto">
-
-        <!-- TOP STATUS STRIP -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="24" Margin="0 0 0 4">
-          <!-- Left: Wireless & Date -->
-          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-            <Path Data="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4Z"
-                  Fill="#A1A1AA"
-                  Width="12"
-                  Height="12"
-                  Stretch="Uniform"
-                  VerticalAlignment="Center" />
-            <TextBlock Text="{Binding FormattedDate}"
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       Foreground="#A1A1AA"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-
-          <!-- Center: Twin Camera Dots -->
-          <Button Grid.Column="1"
-                  Command="{Binding TogglePinCommand}"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Padding="4">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Border Width="4" Height="4" CornerRadius="2" Background="#FFFFFF" />
-              <Border Width="4" Height="4" CornerRadius="2" Background="#FFFFFF" />
-            </StackPanel>
-          </Button>
-
-          <!-- Right: Battery Pill + Digital Time + Overflow Menu -->
-          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-            <Border Background="#2E1115"
-                    CornerRadius="10"
-                    Padding="8 2">
-              <TextBlock Text="{Binding BatterySummary}"
-                         FontSize="10"
-                         FontWeight="SemiBold"
-                         Foreground="#F87171"
-                         VerticalAlignment="Center" />
-            </Border>
-
-            <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-              <TextBlock Text="{Binding FormattedTime}"
+          <!-- TOP STATUS STRIP -->
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="24" Margin="0 0 0 4">
+            <!-- Left: Wireless & Date -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+              <Path Data="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4Z"
+                    Fill="#A1A1AA"
+                    Width="12"
+                    Height="12"
+                    Stretch="Uniform"
+                    VerticalAlignment="Center" />
+              <TextBlock Text="{Binding FormattedDate}"
                          FontSize="11"
                          FontWeight="SemiBold"
-                         Foreground="#FAFAFA"
-                         VerticalAlignment="Center" />
-              <TextBlock Text="{Binding FormattedAmPm}"
-                         FontSize="10"
                          Foreground="#A1A1AA"
                          VerticalAlignment="Center" />
             </StackPanel>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding ToggleExpandedCommand}"
-                    Content="•••"
-                    FontSize="12"
-                    Padding="4 0"
-                    VerticalAlignment="Center" />
-          </StackPanel>
-        </Grid>
+            <!-- Center spacer (twin dots overlay sits here) -->
+            <Panel Grid.Column="1" />
 
-        <!-- CENTER CONTENT: GIANT CLOCK + 3 SUMMARY CARDS -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="4 2 4 4">
-          <!-- Giant Digital Clock (Left) -->
-          <TextBlock Grid.Column="0"
-                     Text="{Binding FormattedTime}"
-                     FontSize="50"
-                     FontWeight="Bold"
-                     Foreground="#FFFFFF"
-                     VerticalAlignment="Center"
-                     Margin="6 0 18 0" />
-
-          <!-- Summary Cards Row (Right) -->
-          <Grid Grid.Column="1" ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-            <!-- Card 1: Connectivity -->
-            <Border Grid.Column="0"
-                    Background="#151518"
-                    BorderBrush="#25252A"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="10 8"
-                    Margin="0 0 6 0">
-              <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Connect"
-                           FontSize="12"
-                           FontWeight="SemiBold"
-                           Foreground="#FFFFFF" />
-                <TextBlock Text="in Settings"
+            <!-- Right: Battery Pill + Digital Time + Overflow Menu -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+              <Border Background="#2E1115"
+                      CornerRadius="10"
+                      Padding="8 2">
+                <TextBlock Text="{Binding BatterySummary}"
                            FontSize="10"
-                           Foreground="#71717A" />
-              </StackPanel>
-            </Border>
+                           FontWeight="SemiBold"
+                           Foreground="#F87171"
+                           VerticalAlignment="Center" />
+              </Border>
 
-            <!-- Card 2: Music / Media -->
-            <Border Grid.Column="1"
-                    Background="#151518"
-                    BorderBrush="#25252A"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="8"
-                    Margin="0 0 6 0">
-              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Border Width="28"
-                        Height="28"
-                        CornerRadius="6"
-                        VerticalAlignment="Center">
-                  <Border.Background>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                      <GradientStop Offset="0.0" Color="#6B1D2F" />
-                      <GradientStop Offset="1.0" Color="#2A0A12" />
-                    </LinearGradientBrush>
-                  </Border.Background>
-                  <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                        Fill="#FFA4B4"
-                        Width="12"
-                        Height="12"
-                        Stretch="Uniform"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="Nothing playing"
+              <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                <TextBlock Text="{Binding FormattedTime}"
                            FontSize="11"
-                           Foreground="#D4D4D8"
+                           FontWeight="SemiBold"
+                           Foreground="#FAFAFA"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding FormattedAmPm}"
+                           FontSize="10"
+                           Foreground="#A1A1AA"
                            VerticalAlignment="Center" />
               </StackPanel>
-            </Border>
 
-            <!-- Card 3: Focus Timer -->
-            <Border Grid.Column="2"
-                    Background="#151518"
-                    BorderBrush="#25252A"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="10 8">
-              <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="25:00"
+              <Button Classes="rail-btn"
+                      Command="{Binding ToggleExpandedCommand}"
+                      Content="•••"
+                      FontSize="12"
+                      Padding="4 0"
+                      VerticalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+
+          <!-- CENTER CONTENT: GIANT CLOCK + 3 SUMMARY CARDS -->
+          <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="4 2 4 4">
+            <!-- Giant Digital Clock (Left) -->
+            <TextBlock Grid.Column="0"
+                       Text="{Binding FormattedTime}"
+                       FontSize="50"
+                       FontWeight="Bold"
+                       Foreground="#FFFFFF"
+                       VerticalAlignment="Center"
+                       Margin="6 0 18 0" />
+
+            <!-- Summary Cards Row (Right) -->
+            <Grid Grid.Column="1" ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+              <!-- Card 1: Connectivity -->
+              <Border Grid.Column="0"
+                      Background="#151518"
+                      BorderBrush="#25252A"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="10 8"
+                      Margin="0 0 6 0">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="Connect"
                              FontSize="12"
-                             FontWeight="Bold"
+                             FontWeight="SemiBold"
                              Foreground="#FFFFFF" />
-                  <TextBlock Text="Focus, ready"
+                  <TextBlock Text="in Settings"
                              FontSize="10"
                              Foreground="#71717A" />
                 </StackPanel>
-                <Border Grid.Column="1"
-                        Width="24"
-                        Height="24"
-                        CornerRadius="12"
-                        Background="#FFFFFF"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center">
-                  <Path Data="M8 5v14l11-7z"
-                        Fill="#000000"
-                        Width="10"
-                        Height="10"
-                        Stretch="Uniform"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-                </Border>
-              </Grid>
-            </Border>
+              </Border>
+
+              <!-- Card 2: Music / Media -->
+              <Border Grid.Column="1"
+                      Background="#151518"
+                      BorderBrush="#25252A"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="8"
+                      Margin="0 0 6 0">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Border Width="28"
+                          Height="28"
+                          CornerRadius="6"
+                          VerticalAlignment="Center">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Offset="0.0" Color="#6B1D2F" />
+                        <GradientStop Offset="1.0" Color="#2A0A12" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                    <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
+                          Fill="#FFA4B4"
+                          Width="12"
+                          Height="12"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="Nothing playing"
+                             FontSize="11"
+                             Foreground="#D4D4D8"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+
+              <!-- Card 3: Focus Timer -->
+              <Border Grid.Column="2"
+                      Background="#151518"
+                      BorderBrush="#25252A"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="10 8">
+                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="25:00"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               Foreground="#FFFFFF" />
+                    <TextBlock Text="Focus, ready"
+                               FontSize="10"
+                               Foreground="#71717A" />
+                  </StackPanel>
+                  <Border Grid.Column="1"
+                          Width="24"
+                          Height="24"
+                          CornerRadius="12"
+                          Background="#FFFFFF"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center">
+                    <Path Data="M8 5v14l11-7z"
+                          Fill="#000000"
+                          Width="10"
+                          Height="10"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
           </Grid>
-        </Grid>
 
-        <!-- BOTTOM MODULE RAIL -->
-        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Height="32" Margin="0 4 0 2">
-          <!-- Left: Add Module Button -->
-          <Border Grid.Column="0"
-                  Width="26"
-                  Height="26"
-                  CornerRadius="8"
-                  Background="#18181C"
-                  VerticalAlignment="Center">
-            <TextBlock Text="+"
-                       FontSize="15"
-                       Foreground="#A1A1AA"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
-          </Border>
-
-          <!-- Center: Module Nav Rail -->
-          <StackPanel Grid.Column="1"
-                      Orientation="Horizontal"
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Center"
-                      Spacing="4">
-
-            <!-- Active HOME Pill -->
-            <Border Background="#3B1720"
-                    CornerRadius="12"
-                    Padding="10 4">
-              <StackPanel Orientation="Horizontal" Spacing="5">
-                <Path Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
-                      Fill="#FFFFFF"
-                      Width="11"
-                      Height="11"
-                      Stretch="Uniform"
-                      VerticalAlignment="Center" />
-                <TextBlock Text="HOME"
-                           FontSize="10"
-                           FontWeight="Bold"
-                           Foreground="#FFFFFF"
-                           VerticalAlignment="Center" />
-              </StackPanel>
+          <!-- BOTTOM MODULE RAIL -->
+          <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Height="32" Margin="0 4 0 2">
+            <!-- Left: Add Module Button -->
+            <Border Grid.Column="0"
+                    Width="26"
+                    Height="26"
+                    CornerRadius="8"
+                    Background="#18181C"
+                    VerticalAlignment="Center">
+              <TextBlock Text="+"
+                         FontSize="15"
+                         Foreground="#A1A1AA"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
             </Border>
 
-            <!-- Other Module Buttons -->
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="weather"
-                    ToolTip.Tip="Weather">
-              <TextBlock Text="☼" FontSize="13" />
-            </Button>
+            <!-- Center: Module Nav Rail -->
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="4">
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="media"
-                    ToolTip.Tip="Media">
-              <TextBlock Text="♫" FontSize="12" />
-            </Button>
+              <!-- Active HOME Pill -->
+              <Border Background="#3B1720"
+                      CornerRadius="12"
+                      Padding="10 4">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Path Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                        Fill="#FFFFFF"
+                        Width="11"
+                        Height="11"
+                        Stretch="Uniform"
+                        VerticalAlignment="Center" />
+                  <TextBlock Text="HOME"
+                             FontSize="10"
+                             FontWeight="Bold"
+                             Foreground="#FFFFFF"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="messages"
-                    ToolTip.Tip="Messages">
-              <TextBlock Text="💬" FontSize="11" />
-            </Button>
+              <!-- Other Module Buttons -->
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="weather"
+                      ToolTip.Tip="Weather">
+                <TextBlock Text="☼" FontSize="13" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="timer"
-                    ToolTip.Tip="Timer">
-              <TextBlock Text="⏱" FontSize="12" />
-            </Button>
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="media"
+                      ToolTip.Tip="Media">
+                <TextBlock Text="♫" FontSize="12" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="sleep"
-                    ToolTip.Tip="Focus / Sleep">
-              <TextBlock Text="☾" FontSize="12" />
-            </Button>
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="messages"
+                      ToolTip.Tip="Messages">
+                <TextBlock Text="💬" FontSize="11" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="tasks"
-                    ToolTip.Tip="Tasks">
-              <TextBlock Text="🗖" FontSize="11" />
-            </Button>
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="timer"
+                      ToolTip.Tip="Timer">
+                <TextBlock Text="⏱" FontSize="12" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="files"
-                    ToolTip.Tip="File Tray">
-              <TextBlock Text="🗎" FontSize="12" />
-            </Button>
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="sleep"
+                      ToolTip.Tip="Focus / Sleep">
+                <TextBlock Text="☾" FontSize="12" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="agenda"
-                    ToolTip.Tip="Agenda">
-              <TextBlock Text="📅" FontSize="12" />
-            </Button>
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="tasks"
+                      ToolTip.Tip="Tasks">
+                <TextBlock Text="🗖" FontSize="11" />
+              </Button>
 
-            <Button Classes="rail-btn"
-                    Command="{Binding SelectModuleCommand}"
-                    CommandParameter="mail"
-                    ToolTip.Tip="Mail">
-              <TextBlock Text="✉" FontSize="12" />
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="files"
+                      ToolTip.Tip="File Tray">
+                <TextBlock Text="🗎" FontSize="12" />
+              </Button>
+
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="agenda"
+                      ToolTip.Tip="Agenda">
+                <TextBlock Text="📅" FontSize="12" />
+              </Button>
+
+              <Button Classes="rail-btn"
+                      Command="{Binding SelectModuleCommand}"
+                      CommandParameter="mail"
+                      ToolTip.Tip="Mail">
+                <TextBlock Text="✉" FontSize="12" />
+              </Button>
+            </StackPanel>
+
+            <!-- Right: Volume / Speaker Button -->
+            <Button Grid.Column="2"
+                    Classes="rail-btn"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="Master Audio">
+              <Path Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                    Fill="#71717A"
+                    Width="13"
+                    Height="13"
+                    Stretch="Uniform"
+                    VerticalAlignment="Center" />
             </Button>
+          </Grid>
+
+          </Grid>
+        </Border>
+
+        <!-- Persistent twin dots anchored at top-center across collapsed & expanded states -->
+        <Button x:Name="TwinDotsButton"
+                Command="{Binding TogglePinCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0 15 0 0"
+                Padding="6 2"
+                Cursor="Hand">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
+            <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
           </StackPanel>
-
-          <!-- Right: Volume / Speaker Button -->
-          <Button Grid.Column="2"
-                  Classes="rail-btn"
-                  VerticalAlignment="Center"
-                  ToolTip.Tip="Master Audio">
-            <Path Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
-                  Fill="#71717A"
-                  Width="13"
-                  Height="13"
-                  Stretch="Uniform"
-                  VerticalAlignment="Center" />
-          </Button>
-        </Grid>
-
-      </Grid>
+        </Button>
+      </Panel>
     </Border>
-
   </Panel>
 </Window>

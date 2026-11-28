@@ -84,6 +84,7 @@ local-data/
 .agents/
 /NOXdock-project/
 /refrence/
+/CHANGELOG.md
 AGENTS.md
 CLAUDE.md
 GEMINI.md
