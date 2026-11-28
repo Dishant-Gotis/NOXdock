@@ -159,6 +159,35 @@ public sealed class MainWindowHeadlessTests
         Assert.False(settings.OpenOnHover);
     }
 
+    [AvaloniaFact]
+    public void MainWindowViewModel_OverlapTuckAndProgressiveHover_TransitionStatesCorrectly()
+    {
+        var viewModel = new MainWindowViewModel();
+
+        Assert.False(viewModel.IsTucked);
+        Assert.True(viewModel.ShowTwinDots);
+
+        viewModel.IsOverlapped = true;
+        Assert.True(viewModel.IsTucked);
+        Assert.False(viewModel.ShowTwinDots);
+
+        // Stage 1 hover: tucked strip -> small notch
+        viewModel.IsHoveringNotch = true;
+        Assert.False(viewModel.IsTucked);
+        Assert.True(viewModel.ShowTwinDots);
+        Assert.False(viewModel.IsExpanded);
+
+        // Stage 2 hover: small notch -> complete dashboard
+        viewModel.Expand();
+        Assert.True(viewModel.IsExpanded);
+        Assert.False(viewModel.IsTucked);
+
+        // Collapse back to tucked when overlapped
+        viewModel.Collapse();
+        Assert.False(viewModel.IsExpanded);
+        Assert.True(viewModel.IsTucked);
+    }
+
     private sealed class FakeMediaSessionProvider : IMediaSessionProvider
     {
         public MediaSessionSnapshot CurrentSession { get; private set; } = MediaSessionSnapshot.Empty;

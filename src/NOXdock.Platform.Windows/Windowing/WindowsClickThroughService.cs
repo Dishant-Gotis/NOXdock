@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using NOXdock.Core.Shell;
 
@@ -6,13 +5,14 @@ namespace NOXdock.Platform.Windows.Windowing;
 
 /// <summary>
 /// Win32 implementation of <see cref="IWindowClickThroughService"/> using <c>WS_EX_TRANSPARENT</c>,
-/// <c>GetCursorPos</c>, and <c>EnumWindows</c> overlap detection.
+/// <c>GetCursorPos</c>, and Z-order window traversal for top-edge overlap detection.
 /// </summary>
 public sealed partial class WindowsClickThroughService : IWindowClickThroughService
 {
     private const int GwlExStyle = -20;
     private const nint WsExTransparent = 0x00000020;
     private const nint WsExToolWindow = 0x00000080;
+    private const uint GwHwndNext = 2;
     private const uint DwmwaCloaked = 14;
     private const int VkLbutton = 0x01;
     private const int VkMenu = 0x12;
@@ -53,71 +53,54 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
 
     public bool IsAltKeyDown() => (GetAsyncKeyState(VkMenu) & 0x8000) != 0;
 
-    public unsafe bool IsTopRegionOverlapped(nint selfHandle, int leftPx, int topPx, int rightPx, int bottomPx)
+    public bool IsTopRegionOverlapped(nint selfHandle, int leftPx, int topPx, int rightPx, int bottomPx)
     {
-        var context = new EnumContext(selfHandle, leftPx, topPx, rightPx, bottomPx);
-        _ = EnumWindows(&EnumWindowsCallback, (nint)(&context));
-        return context.Overlapped;
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static unsafe int EnumWindowsCallback(nint hwnd, nint lParam)
-    {
-        var context = (EnumContext*)lParam;
-        if (hwnd == context->SelfHandle || !IsWindowVisible(hwnd) || IsIconic(hwnd))
+        for (nint hwnd = GetTopWindow(0); hwnd != 0; hwnd = GetWindow(hwnd, GwHwndNext))
         {
-            return 1;
+            if (hwnd == selfHandle || !IsWindowVisible(hwnd) || IsIconic(hwnd))
+            {
+                continue;
+            }
+
+            nint exStyle = GetWindowLongPtrW(hwnd, GwlExStyle);
+            if ((exStyle & WsExToolWindow) != 0)
+            {
+                continue;
+            }
+
+            if (DwmGetWindowAttribute(hwnd, DwmwaCloaked, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+            {
+                continue;
+            }
+
+            if (!GetWindowRect(hwnd, out var rect))
+            {
+                continue;
+            }
+
+            if (rect.Right - rect.Left < 80 || rect.Bottom - rect.Top < 40)
+            {
+                continue;
+            }
+
+            string className = GetWindowClassName(hwnd);
+            if (className is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Windows.UI.Core.CoreWindow")
+            {
+                continue;
+            }
+
+            bool intersects = rect.Left < rightPx
+                && rect.Right > leftPx
+                && rect.Top < bottomPx
+                && rect.Bottom > topPx;
+
+            if (intersects)
+            {
+                return true;
+            }
         }
 
-        nint exStyle = GetWindowLongPtrW(hwnd, GwlExStyle);
-        if ((exStyle & WsExToolWindow) != 0)
-        {
-            return 1;
-        }
-
-        if (DwmGetWindowAttribute(hwnd, DwmwaCloaked, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
-        {
-            return 1;
-        }
-
-        if (!GetWindowRect(hwnd, out var rect))
-        {
-            return 1;
-        }
-
-        if (rect.Right - rect.Left < 80 || rect.Bottom - rect.Top < 40)
-        {
-            return 1;
-        }
-
-        string className = GetWindowClassName(hwnd);
-        if (className is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Windows.UI.Core.CoreWindow")
-        {
-            return 1;
-        }
-
-        bool intersects = rect.Left < context->RightPx
-            && rect.Right > context->LeftPx
-            && rect.Top < context->BottomPx
-            && rect.Bottom > context->TopPx;
-
-        if (intersects)
-        {
-            context->Overlapped = true;
-            return 0;
-        }
-
-        return 1;
-    }
-
-    private struct EnumContext(nint selfHandle, int leftPx, int topPx, int rightPx, int bottomPx)
-    {
-        public readonly nint SelfHandle = selfHandle;
-        public readonly int LeftPx = leftPx;
-        public readonly int TopPx = topPx;
-        public readonly int RightPx = rightPx;
-        public readonly int BottomPx = bottomPx;
-        public bool Overlapped;
+        return false;
     }
 
     private static unsafe string GetWindowClassName(nint hwnd)
@@ -157,7 +140,10 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
     private static partial short GetAsyncKeyState(int vKey);
 
     [LibraryImport("user32.dll")]
-    private static unsafe partial int EnumWindows(delegate* unmanaged[Stdcall]<nint, nint, int> lpEnumFunc, nint lParam);
+    private static partial nint GetTopWindow(nint hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetWindow(nint hWnd, uint uCmd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
