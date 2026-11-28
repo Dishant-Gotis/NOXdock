@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions: {}
+
+jobs:
+  build-and-release:
+    name: Build & Publish Windows Setup (x64)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+      CI: "true"
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+
+      - name: Restore & run tests
+        shell: pwsh
+        run: |
+          dotnet restore NOXdock.slnx --locked-mode
+          dotnet format NOXdock.slnx --no-restore --verify-no-changes --verbosity quiet
+          dotnet test --solution NOXdock.slnx -c Release --output Normal
+
+      - name: Publish NOXdock.App payload
+        shell: pwsh
+        run: |
+          $stageDir = "artifacts\publish-app"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          dotnet publish src\NOXdock.App\NOXdock.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:RestoreLockedMode=false -o $stageDir
+          Copy-Item -Force "src\NOXdock.App\Assets\noxdock.ico" (Join-Path $stageDir "noxdock.ico")
+          New-Item -ItemType Directory -Force -Path "src\NOXdock.Installer\Payload" | Out-Null
+          Compress-Archive -Path "$stageDir\*" -DestinationPath "src\NOXdock.Installer\Payload\NOXdockPayload.zip" -CompressionLevel Optimal
+
+      - name: Publish NOXdock-setup.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release" | Out-Null
+          dotnet publish src\NOXdock.Installer\NOXdock.Installer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:RestoreLockedMode=false -o "release"
+          Remove-Item "release\*.pdb","release\*.xml" -Force -ErrorAction SilentlyContinue
+
+      - name: Create GitHub Release & upload installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          gh release create "$tag" "release\NOXdock-setup.exe" `
+            --title "NOXdock $tag" `
+            --notes "### NOXdock $tag (Windows x64)`n`nDownload **NOXdock-setup.exe** below to install the NOXdock Dynamic Island notch and Settings control app.`n`n- Self-contained Windows 10/11 (x64) installer`n- Includes Desktop & Start Menu shortcuts, System Tray icon, and full Uninstall wizard (keep settings or delete all)" `
+            --latest
