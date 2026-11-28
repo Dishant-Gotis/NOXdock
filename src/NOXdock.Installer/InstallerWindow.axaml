@@ -4,7 +4,7 @@
         Title="NOXdock Setup"
         Icon="avares://NOXdock-setup/Assets/noxdock.ico"
         Width="640"
-        Height="440"
+        Height="450"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
         Background="#07080B"
@@ -21,6 +21,18 @@
     </Style>
     <Style Selector="Button.primary-btn:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#E4E4E7" />
+    </Style>
+
+    <Style Selector="Button.danger-btn">
+      <Setter Property="Background" Value="#DC2626" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="20 10" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.danger-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#EF4444" />
     </Style>
 
     <Style Selector="Button.secondary-btn">
@@ -62,12 +74,12 @@
                 CornerRadius="8"
                 Padding="10 4"
                 VerticalAlignment="Top">
-          <TextBlock Text="v0.1.0 Setup" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" />
+          <TextBlock x:Name="HeaderBadgeText" Text="v0.1.0 Setup" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" />
         </Border>
       </Grid>
     </Border>
 
-    <!-- STEP 1: WELCOME & OPTIONS -->
+    <!-- INSTALL STEP 1: WELCOME & OPTIONS -->
     <StackPanel x:Name="OptionsPanel"
                 Grid.Row="1"
                 Margin="28 20"
@@ -100,7 +112,47 @@
       </StackPanel>
     </StackPanel>
 
-    <!-- STEP 2: INSTALLING PROGRESS -->
+    <!-- UNINSTALL STEP 1: KEEP DATA OR DELETE ALL -->
+    <StackPanel x:Name="UninstallOptionsPanel"
+                Grid.Row="1"
+                Margin="28 20"
+                Spacing="12"
+                IsVisible="False">
+      <TextBlock Text="Uninstall NOXdock" FontSize="17" FontWeight="SemiBold" />
+      <TextBlock Text="Choose whether to keep your saved NOXdock settings and preferences or remove everything."
+                 FontSize="12"
+                 Foreground="#A1A1AA"
+                 TextWrapping="Wrap" />
+
+      <Border Background="#111116" BorderBrush="#27272E" BorderThickness="1" CornerRadius="10" Padding="14 10">
+        <RadioButton x:Name="KeepDataRadio"
+                     GroupName="UninstallMode"
+                     IsChecked="True">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Keep my settings &amp; user data (Recommended)" FontSize="13" FontWeight="SemiBold" Foreground="#FAFAFA" />
+            <TextBlock Text="Uninstalls the application, shortcuts, and startup entry while keeping %LocalAppData%\NOXdock."
+                       FontSize="11"
+                       Foreground="#71717A"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </RadioButton>
+      </Border>
+
+      <Border Background="#111116" BorderBrush="#27272E" BorderThickness="1" CornerRadius="10" Padding="14 10">
+        <RadioButton x:Name="DeleteAllRadio"
+                     GroupName="UninstallMode">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Delete everything completely" FontSize="13" FontWeight="SemiBold" Foreground="#F87171" />
+            <TextBlock Text="Removes NOXdock, all shortcuts, startup entries, and permanently deletes all saved settings and data."
+                       FontSize="11"
+                       Foreground="#71717A"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </RadioButton>
+      </Border>
+    </StackPanel>
+
+    <!-- STEP 2: INSTALLING / UNINSTALLING PROGRESS -->
     <StackPanel x:Name="ProgressPanel"
                 Grid.Row="1"
                 Margin="28 20"
@@ -125,8 +177,9 @@
                 Spacing="12"
                 VerticalAlignment="Center"
                 IsVisible="False">
-      <TextBlock Text="NOXdock is installed!" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" />
-      <TextBlock Text="You can hover the top-center notch anytime, or open NOXdock Settings from your Desktop, Start Menu, or System Tray."
+      <TextBlock x:Name="CompleteTitle" Text="NOXdock is installed!" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" />
+      <TextBlock x:Name="CompleteDetail"
+                 Text="You can hover the top-center notch anytime, or open NOXdock Settings from your Desktop, Start Menu, or System Tray."
                  FontSize="12"
                  Foreground="#A1A1AA"
                  TextWrapping="Wrap" />

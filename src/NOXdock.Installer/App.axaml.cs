@@ -5,7 +5,7 @@ using Avalonia.Markup.Xaml;
 namespace NOXdock.Installer;
 
 /// <summary>
-/// Installer application entrypoint.
+/// Installer and uninstaller application entrypoint.
 /// </summary>
 public sealed partial class App : Application
 {
@@ -15,7 +15,10 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new InstallerWindow();
+            bool isUninstall = desktop.Args?.Contains("--uninstall", StringComparer.OrdinalIgnoreCase) == true
+                || string.Equals(Path.GetFileName(Environment.ProcessPath), "NOXdock-uninstall.exe", StringComparison.OrdinalIgnoreCase);
+
+            desktop.MainWindow = new InstallerWindow(isUninstall);
         }
 
         base.OnFrameworkInitializationCompleted();

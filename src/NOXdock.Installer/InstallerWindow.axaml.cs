@@ -11,24 +11,43 @@ using Microsoft.Win32;
 namespace NOXdock.Installer;
 
 /// <summary>
-/// Modern dark-themed Windows setup wizard for installing NOXdock.
+/// Modern dark-themed Windows setup and uninstall wizard for NOXdock.
 /// </summary>
 public sealed partial class InstallerWindow : Window
 {
     private const string AppName = "NOXdock";
     private const string AppVersion = "0.1.0";
+    private readonly bool _isUninstallMode;
     private bool _isComplete;
 
     public InstallerWindow()
+        : this(false)
     {
+    }
+
+    public InstallerWindow(bool isUninstallMode)
+    {
+        _isUninstallMode = isUninstallMode;
         InitializeComponent();
 
-        string localPrograms = Path.Combine(
+        string defaultInstallDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Programs",
             AppName);
 
-        InstallPathBox.Text = localPrograms;
+        InstallPathBox.Text = ResolveInstalledLocation() ?? defaultInstallDir;
+
+        if (_isUninstallMode)
+        {
+            Title = "Uninstall NOXdock";
+            HeaderBadgeText.Text = "Uninstall";
+            OptionsPanel.IsVisible = false;
+            UninstallOptionsPanel.IsVisible = true;
+            PrimaryButton.Classes.Remove("primary-btn");
+            PrimaryButton.Classes.Add("danger-btn");
+            PrimaryButton.Content = "Uninstall NOXdock";
+            FooterHint.Text = $"Installed at {InstallPathBox.Text}";
+        }
     }
 
     private async void OnBrowseClickedAsync(object? sender, RoutedEventArgs e)
@@ -61,7 +80,7 @@ public sealed partial class InstallerWindow : Window
     {
         if (_isComplete)
         {
-            if (LaunchAfterInstallCheck.IsChecked == true)
+            if (!_isUninstallMode && LaunchAfterInstallCheck.IsChecked == true)
             {
                 string exePath = Path.Combine(InstallPathBox.Text ?? string.Empty, "NOXdock.App.exe");
                 if (File.Exists(exePath))
@@ -74,6 +93,17 @@ public sealed partial class InstallerWindow : Window
             return;
         }
 
+        if (_isUninstallMode)
+        {
+            await RunUninstallFlowAsync();
+            return;
+        }
+
+        await RunInstallFlowAsync();
+    }
+
+    private async Task RunInstallFlowAsync()
+    {
         string installDir = (InstallPathBox.Text ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(installDir))
         {
@@ -110,20 +140,50 @@ public sealed partial class InstallerWindow : Window
         }
     }
 
+    private async Task RunUninstallFlowAsync()
+    {
+        string installDir = (InstallPathBox.Text ?? string.Empty).Trim();
+        bool deleteAllData = DeleteAllRadio.IsChecked == true;
+
+        UninstallOptionsPanel.IsVisible = false;
+        ProgressPanel.IsVisible = true;
+        ProgressHeading.Text = "Uninstalling NOXdock...";
+        ProgressDetail.Text = "Stopping running instances...";
+        PrimaryButton.IsEnabled = false;
+        CancelButton.IsEnabled = false;
+
+        try
+        {
+            await Task.Run(() => PerformUninstall(installDir, deleteAllData));
+
+            ProgressPanel.IsVisible = false;
+            CompleteTitle.Text = "NOXdock has been uninstalled";
+            CompleteDetail.Text = deleteAllData
+                ? "All NOXdock files, shortcuts, startup entries, and saved user data have been completely removed."
+                : "NOXdock application files, shortcuts, and startup entries were removed. Your saved settings were preserved.";
+            LaunchAfterInstallCheck.IsVisible = false;
+            CompletePanel.IsVisible = true;
+
+            PrimaryButton.Classes.Remove("danger-btn");
+            PrimaryButton.Classes.Add("primary-btn");
+            PrimaryButton.Content = "Finish";
+            PrimaryButton.IsEnabled = true;
+            _isComplete = true;
+            FooterHint.Text = "Uninstall complete";
+        }
+        catch (Exception ex)
+        {
+            ProgressHeading.Text = "Uninstall failed";
+            ProgressDetail.Text = ex.Message;
+            CancelButton.Content = "Close";
+            CancelButton.IsEnabled = true;
+        }
+    }
+
     private void PerformInstall(string installDir, bool createDesktop, bool createStartMenu, bool enableStartup)
     {
         ReportProgress(10, "Stopping any running NOXdock instances...");
-        foreach (var proc in Process.GetProcessesByName("NOXdock.App"))
-        {
-            try
-            {
-                proc.Kill(entireProcessTree: true);
-                proc.WaitForExit(3000);
-            }
-            catch (Exception)
-            {
-            }
-        }
+        KillRunningAppInstances();
 
         Directory.CreateDirectory(installDir);
 
@@ -160,12 +220,19 @@ public sealed partial class InstallerWindow : Window
                 }
 
                 done++;
-                int pct = 25 + (int)(done / (double)total * 55);
+                int pct = 25 + (int)(done / (double)total * 50);
                 ReportProgress(pct, $"Extracting {entry.Name}...");
             }
         }
 
         string appExePath = Path.Combine(installDir, "NOXdock.App.exe");
+        string uninstallerExePath = Path.Combine(installDir, "NOXdock-uninstall.exe");
+        string? selfExe = Environment.ProcessPath;
+        if (!string.IsNullOrWhiteSpace(selfExe) && File.Exists(selfExe))
+        {
+            File.Copy(selfExe, uninstallerExePath, overwrite: true);
+        }
+
         string iconPath = Path.Combine(installDir, "noxdock.ico");
         if (!File.Exists(iconPath))
         {
@@ -189,9 +256,10 @@ public sealed partial class InstallerWindow : Window
             Directory.CreateDirectory(startMenuDir);
             CreateShortcut(Path.Combine(startMenuDir, "NOXdock.lnk"), appExePath, string.Empty, installDir, iconPath, "Launch NOXdock Dynamic Island");
             CreateShortcut(Path.Combine(startMenuDir, "NOXdock Settings.lnk"), appExePath, "--settings", installDir, iconPath, "Configure NOXdock Notch & Settings");
+            CreateShortcut(Path.Combine(startMenuDir, "Uninstall NOXdock.lnk"), uninstallerExePath, "--uninstall", installDir, iconPath, "Uninstall NOXdock");
         }
 
-        ReportProgress(95, "Registering Windows startup & app entry...");
+        ReportProgress(95, "Registering Windows startup & uninstall entry...");
         using (var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
         {
             if (enableStartup)
@@ -211,11 +279,132 @@ public sealed partial class InstallerWindow : Window
             uninstallKey.SetValue("Publisher", "NOXdock");
             uninstallKey.SetValue("InstallLocation", installDir);
             uninstallKey.SetValue("DisplayIcon", iconPath);
+            uninstallKey.SetValue("UninstallString", $"\"{uninstallerExePath}\" --uninstall");
             uninstallKey.SetValue("NoModify", 1, RegistryValueKind.DWord);
             uninstallKey.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         }
 
         ReportProgress(100, "Installation complete.");
+    }
+
+    private void PerformUninstall(string installDir, bool deleteAllData)
+    {
+        ReportProgress(15, "Stopping NOXdock...");
+        KillRunningAppInstances();
+
+        ReportProgress(35, "Removing Desktop & Start Menu shortcuts...");
+        string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        DeleteFileIfExists(Path.Combine(desktopDir, "NOXdock.lnk"));
+        DeleteFileIfExists(Path.Combine(desktopDir, "NOXdock Settings.lnk"));
+
+        string startMenuDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+            "Programs",
+            AppName);
+        if (Directory.Exists(startMenuDir))
+        {
+            Directory.Delete(startMenuDir, recursive: true);
+        }
+
+        ReportProgress(55, "Removing Windows registry entries...");
+        using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true))
+        {
+            runKey?.DeleteValue(AppName, throwOnMissingValue: false);
+        }
+
+        Registry.CurrentUser.DeleteSubKeyTree($@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{AppName}", throwOnMissingSubKey: false);
+
+        if (deleteAllData)
+        {
+            ReportProgress(75, "Deleting saved settings and local user data...");
+            string userDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                AppName);
+            if (Directory.Exists(userDataDir))
+            {
+                Directory.Delete(userDataDir, recursive: true);
+            }
+        }
+
+        ReportProgress(90, "Removing application files...");
+        if (!string.IsNullOrWhiteSpace(installDir) && Directory.Exists(installDir))
+        {
+            foreach (string file in Directory.EnumerateFiles(installDir))
+            {
+                if (string.Equals(Path.GetFileName(file), "NOXdock-uninstall.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                DeleteFileIfExists(file);
+            }
+
+            // Schedule cleanup of NOXdock-uninstall.exe and empty install folder after this process exits.
+            ScheduleSelfCleanup(installDir);
+        }
+
+        ReportProgress(100, "Uninstall complete.");
+    }
+
+    private static string? ResolveInstalledLocation()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{AppName}");
+        string? location = key?.GetValue("InstallLocation") as string;
+        if (!string.IsNullOrWhiteSpace(location))
+        {
+            return location;
+        }
+
+        string? selfDir = Path.GetDirectoryName(Environment.ProcessPath);
+        return !string.IsNullOrWhiteSpace(selfDir) && File.Exists(Path.Combine(selfDir, "NOXdock.App.exe"))
+            ? selfDir
+            : null;
+    }
+
+    private static void KillRunningAppInstances()
+    {
+        foreach (var proc in Process.GetProcessesByName("NOXdock.App"))
+        {
+            try
+            {
+                proc.Kill(entireProcessTree: true);
+                proc.WaitForExit(3000);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
+    private static void DeleteFileIfExists(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static void ScheduleSelfCleanup(string installDir)
+    {
+        try
+        {
+            string cmdArgs = $"/c timeout /t 2 /nobreak > nul & rmdir /s /q \"{installDir}\"";
+            Process.Start(new ProcessStartInfo("cmd.exe", cmdArgs)
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private void ReportProgress(int percent, string message)
