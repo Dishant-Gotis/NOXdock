@@ -58,6 +58,7 @@ public sealed class WindowsMediaSessionProvider : IMediaSessionProvider, IDispos
         try
         {
             await session.TryTogglePlayPauseAsync().AsTask(cancellationToken);
+            await UpdateSnapshotFromSessionAsync(session);
         }
         catch (Exception)
         {
