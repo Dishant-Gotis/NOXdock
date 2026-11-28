@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
-    public partial bool IsOverlapped { get; set; }
+    public partial bool IsCursorNearNotch { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
@@ -51,7 +51,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsHoveringNotch { get; set; }
 
-    public bool IsTucked => !IsExpanded && IsOverlapped && !IsHoveringNotch;
+    public bool IsTucked => !IsExpanded && IsCursorNearNotch && !IsHoveringNotch;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]

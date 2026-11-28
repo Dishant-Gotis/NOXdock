@@ -154,11 +154,11 @@
     <Style Selector="Border#ExpandedContent">
       <Setter Property="Opacity" Value="0" />
       <Setter Property="IsHitTestVisible" Value="False" />
-      <Setter Property="RenderTransform" Value="translateY(-14px) scale(0.92)" />
+      <Setter Property="RenderTransform" Value="translateY(-12px) scale(0.94)" />
       <Setter Property="Transitions">
         <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseIn" />
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.30" Easing="CubicEaseIn" />
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.30" Easing="0.22,1.0,0.36,1.0" />
         </Transitions>
       </Setter>
     </Style>
@@ -168,8 +168,8 @@
       <Setter Property="RenderTransform" Value="translateY(0px) scale(1)" />
       <Setter Property="Transitions">
         <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.42" Delay="0:0:0.16" Easing="CubicEaseOut" />
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.58" Delay="0:0:0.08" Easing="0.22,1.05,0.36,1.0" />
+          <DoubleTransition Property="Opacity" Duration="0:0:0.32" Delay="0:0:0.10" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.42" Delay="0:0:0.04" Easing="0.22,1.0,0.36,1.0" />
         </Transitions>
       </Setter>
     </Style>

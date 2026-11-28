@@ -31,14 +31,14 @@ public sealed partial class MainWindow : Window
     public const double ExpandedWindowHeightDip = 224.0;
 
     private const int HoverPollIntervalMs = 30;
-    private const int HoverDwellThresholdMs = 350;
-    private const int OverlapPollIntervalMs = 250;
+    private const int HoverDwellThresholdMs = 240;
+    private const double ProximityHalfWidthDip = 220.0;
+    private const double ProximityBottomDip = 85.0;
 
     private readonly IWindowClickThroughService? _clickThroughService;
     private readonly DispatcherTimer _collapseDebounceTimer;
     private readonly DispatcherTimer _shrinkWindowTimer;
     private readonly DispatcherTimer _hoverPollTimer;
-    private readonly DispatcherTimer _overlapPollTimer;
     private int _hoverDwellMs;
     private SettingsWindow? _settingsWindow;
 
@@ -63,7 +63,7 @@ public sealed partial class MainWindow : Window
 
         _shrinkWindowTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(560)
+            Interval = TimeSpan.FromMilliseconds(480)
         };
         _shrinkWindowTimer.Tick += OnShrinkWindowTick;
 
@@ -72,12 +72,6 @@ public sealed partial class MainWindow : Window
             Interval = TimeSpan.FromMilliseconds(HoverPollIntervalMs)
         };
         _hoverPollTimer.Tick += OnHoverPollTick;
-
-        _overlapPollTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(OverlapPollIntervalMs)
-        };
-        _overlapPollTimer.Tick += OnOverlapPollTick;
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.Settings.PropertyChanged += OnSettingsPropertyChanged;
@@ -91,13 +85,8 @@ public sealed partial class MainWindow : Window
 
         Loaded += (_, _) =>
         {
-            UpdateOverlapState();
             ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
             SyncClickThroughState();
-            if (_clickThroughService is not null && GetNativeHandle() != 0)
-            {
-                _overlapPollTimer.Start();
-            }
         };
         Deactivated += OnWindowDeactivated;
     }
@@ -119,36 +108,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnOverlapPollTick(object? sender, EventArgs e) => UpdateOverlapState();
-
-    private void UpdateOverlapState()
-    {
-        if (_clickThroughService is null || ViewModel.IsExpanded)
-        {
-            return;
-        }
-
-        nint hwnd = GetNativeHandle();
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
-        if (hwnd == 0 || screen is null)
-        {
-            return;
-        }
-
-        double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
-        int notchWidthPx = (int)Math.Round(CollapsedWidthDip * scaling);
-        int notchHeightPx = (int)Math.Round(CollapsedHeightDip * scaling);
-        int leftPx = screen.WorkingArea.X + ((screen.WorkingArea.Width - notchWidthPx) / 2);
-        int topPx = screen.WorkingArea.Y;
-
-        ViewModel.IsOverlapped = _clickThroughService.IsTopRegionOverlapped(
-            hwnd,
-            leftPx,
-            topPx,
-            leftPx + notchWidthPx,
-            topPx + notchHeightPx);
-    }
-
     private void OnHoverPollTick(object? sender, EventArgs e)
     {
         if (ViewModel.IsExpanded || !ViewModel.Settings.OpenOnHover || _clickThroughService is null)
@@ -159,57 +118,61 @@ public sealed partial class MainWindow : Window
         }
 
         nint hwnd = GetNativeHandle();
-        if (hwnd == 0 || !_clickThroughService.TryGetCursorScreenPosition(out int cx, out int cy))
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        if (hwnd == 0 || screen is null || !_clickThroughService.TryGetCursorScreenPosition(out int cx, out int cy))
         {
             return;
         }
 
         double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
-        double activeVisualWidthDip = ViewModel.IsTucked
-            ? TuckedWidthDip
-            : (ViewModel.ShowNotchMedia ? CollapsedMediaWidthDip : CollapsedWidthDip);
-        double activeVisualHeightDip = ViewModel.IsTucked ? TuckedHeightDip : CollapsedHeightDip;
+        int screenCenterX = screen.WorkingArea.X + (screen.WorkingArea.Width / 2);
+        int screenTopY = screen.WorkingArea.Y;
 
-        int visualWidthPx = (int)Math.Round(activeVisualWidthDip * scaling);
-        int visualHeightPx = (int)Math.Round(activeVisualHeightDip * scaling);
-        int windowWidthPx = (int)Math.Round(Width * scaling);
-        int visualLeftPx = Position.X + ((windowWidthPx - visualWidthPx) / 2);
+        int stripHalfW = (int)Math.Round(TuckedWidthDip * scaling / 2.0);
+        int stripH = (int)Math.Round(TuckedHeightDip * scaling);
+        bool onTuckedStrip = cx >= screenCenterX - stripHalfW
+            && cx <= screenCenterX + stripHalfW
+            && cy >= screenTopY
+            && cy <= screenTopY + stripH;
 
-        bool insideZone = cx >= visualLeftPx
-            && cx <= visualLeftPx + visualWidthPx
-            && cy >= Position.Y
-            && cy <= Position.Y + visualHeightPx;
+        int proxHalfW = (int)Math.Round(ProximityHalfWidthDip * scaling);
+        int proxBottom = (int)Math.Round(ProximityBottomDip * scaling);
+        bool inProximityRange = cx >= screenCenterX - proxHalfW
+            && cx <= screenCenterX + proxHalfW
+            && cy >= screenTopY
+            && cy <= screenTopY + proxBottom;
 
-        if (!insideZone || _clickThroughService.IsPrimaryMouseButtonDown() || _clickThroughService.IsAltKeyDown())
+        // If user is clicking or holding Alt, keep tucked out of the way.
+        if (_clickThroughService.IsPrimaryMouseButtonDown() || _clickThroughService.IsAltKeyDown())
         {
             _hoverDwellMs = 0;
-            if (ViewModel.IsHoveringNotch)
+            ViewModel.IsHoveringNotch = false;
+            ViewModel.IsCursorNearNotch = inProximityRange;
+            return;
+        }
+
+        // 1. Cursor went all the way up onto the top-edge strip -> hover to open complete dashboard
+        if (onTuckedStrip)
+        {
+            ViewModel.IsHoveringNotch = true;
+            _hoverDwellMs += HoverPollIntervalMs;
+            if (_hoverDwellMs >= HoverDwellThresholdMs)
             {
-                ViewModel.IsHoveringNotch = false;
+                _hoverDwellMs = 0;
+                _hoverPollTimer.Stop();
+                _clickThroughService.SetClickThrough(hwnd, false);
+                _shrinkWindowTimer.Stop();
+                ApplyWindowBounds(isExpanded: true);
+                Dispatcher.UIThread.Post(ViewModel.Expand, DispatcherPriority.Loaded);
             }
 
             return;
         }
 
-        // Stage 1: Tucked strip -> morph immediately into Small Notch on hover
-        if (ViewModel.IsTucked)
-        {
-            _hoverDwellMs = 0;
-            ViewModel.IsHoveringNotch = true;
-            return;
-        }
-
-        // Stage 2: Small Notch -> keep hovering for 350ms to morph into Complete Dashboard
-        _hoverDwellMs += HoverPollIntervalMs;
-        if (_hoverDwellMs >= HoverDwellThresholdMs)
-        {
-            _hoverDwellMs = 0;
-            _hoverPollTimer.Stop();
-            _clickThroughService.SetClickThrough(hwnd, false);
-            _shrinkWindowTimer.Stop();
-            ApplyWindowBounds(isExpanded: true);
-            Dispatcher.UIThread.Post(ViewModel.Expand, DispatcherPriority.Loaded);
-        }
+        // 2. Cursor is in proximity range below/around the notch -> dodge into smallest 1st form
+        _hoverDwellMs = 0;
+        ViewModel.IsHoveringNotch = false;
+        ViewModel.IsCursorNearNotch = inProximityRange;
     }
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -409,7 +372,9 @@ public sealed partial class MainWindow : Window
         {
             UpdateLayoutForState();
         }
-        else if (!ViewModel.IsExpanded && e.PropertyName is nameof(MainWindowViewModel.ShowNotchMedia) or nameof(MainWindowViewModel.IsTucked))
+        else if (!ViewModel.IsExpanded
+            && !_shrinkWindowTimer.IsEnabled
+            && e.PropertyName is nameof(MainWindowViewModel.ShowNotchMedia) or nameof(MainWindowViewModel.IsTucked))
         {
             if (ViewModel.IsTucked)
             {

@@ -167,7 +167,7 @@ public sealed class MainWindowHeadlessTests
         Assert.False(viewModel.IsTucked);
         Assert.True(viewModel.ShowTwinDots);
 
-        viewModel.IsOverlapped = true;
+        viewModel.IsCursorNearNotch = true;
         Assert.True(viewModel.IsTucked);
         Assert.False(viewModel.ShowTwinDots);
 
@@ -182,10 +182,14 @@ public sealed class MainWindowHeadlessTests
         Assert.True(viewModel.IsExpanded);
         Assert.False(viewModel.IsTucked);
 
-        // Collapse back to tucked when overlapped
+        // Collapse back to tucked while cursor is still near
         viewModel.Collapse();
         Assert.False(viewModel.IsExpanded);
         Assert.True(viewModel.IsTucked);
+
+        // Cursor moves away -> returns to 2nd form (small notch)
+        viewModel.IsCursorNearNotch = false;
+        Assert.False(viewModel.IsTucked);
     }
 
     private sealed class FakeMediaSessionProvider : IMediaSessionProvider
