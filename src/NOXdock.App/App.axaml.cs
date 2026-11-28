@@ -39,8 +39,10 @@ public sealed partial class App : Application
         ArgumentNullException.ThrowIfNull(services);
         services.AddNOXdockInfrastructure();
         services.AddNOXdockWindowsPlatform();
+        services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<MainWindow>();
+        services.AddTransient<SettingsWindow>();
     }
 
     private static IHost BuildHost()

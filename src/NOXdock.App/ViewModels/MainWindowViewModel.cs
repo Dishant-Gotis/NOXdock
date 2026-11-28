@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
+using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,12 +9,29 @@ using NOXdock.Core.Shell;
 namespace NOXdock.App.ViewModels;
 
 /// <summary>
-/// Root ViewModel driving the Dynamic Island shell state, clock, and module navigation.
+/// Root ViewModel driving the Dynamic Island shell state, live clock, module navigation,
+/// and interactive module controls.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
+    private static readonly (string Title, string Artist, int DurationSeconds)[] _demoTracks =
+    [
+        ("Midnight City", "M83", 243),
+        ("Resonance", "HOME", 212),
+        ("After Dark", "Mr.Kitty", 259)
+    ];
+
     private readonly TimeProvider _timeProvider;
     private readonly DispatcherTimer? _clockTimer;
+    private int _trackIndex;
+
+    public SettingsViewModel Settings { get; }
+
+    public event Action<string>? OpenSettingsRequested;
+    public event Action? QuitRequested;
+    public event Action? OpenTrayFilePickerRequested;
+    public event Action<string>? CopyTextToClipboardRequested;
+    public event Action? CaptureClipboardRequested;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExpanded))]
@@ -24,8 +43,47 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial bool IsPinned { get; set; }
 
     [ObservableProperty]
+    public partial bool IsQuickMenuOpen { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHomeActive))]
+    [NotifyPropertyChangedFor(nameof(IsClaudeActive))]
+    [NotifyPropertyChangedFor(nameof(IsMusicActive))]
+    [NotifyPropertyChangedFor(nameof(IsMessagesActive))]
+    [NotifyPropertyChangedFor(nameof(IsFocusActive))]
+    [NotifyPropertyChangedFor(nameof(IsModesActive))]
+    [NotifyPropertyChangedFor(nameof(IsTrayActive))]
+    [NotifyPropertyChangedFor(nameof(IsClipsActive))]
+    [NotifyPropertyChangedFor(nameof(IsNoteActive))]
+    [NotifyPropertyChangedFor(nameof(IsAgendaActive))]
+    [NotifyPropertyChangedFor(nameof(IsMailActive))]
+    [NotifyPropertyChangedFor(nameof(IsAppsActive))]
+    [NotifyPropertyChangedFor(nameof(AmbientGlowColor))]
     public partial string ActiveModuleId { get; set; } = "home";
 
+    public bool IsHomeActive => ActiveModuleId == "home";
+    public bool IsClaudeActive => ActiveModuleId == "claude";
+    public bool IsMusicActive => ActiveModuleId == "music";
+    public bool IsMessagesActive => ActiveModuleId == "messages";
+    public bool IsFocusActive => ActiveModuleId == "focus";
+    public bool IsModesActive => ActiveModuleId == "modes";
+    public bool IsTrayActive => ActiveModuleId == "tray";
+    public bool IsClipsActive => ActiveModuleId == "clips";
+    public bool IsNoteActive => ActiveModuleId == "note";
+    public bool IsAgendaActive => ActiveModuleId == "agenda";
+    public bool IsMailActive => ActiveModuleId == "mail";
+    public bool IsAppsActive => ActiveModuleId == "apps";
+
+    public Color AmbientGlowColor => ActiveModuleId switch
+    {
+        "home" or "music" or "mail" => Color.FromRgb(0x28, 0x0A, 0x10),
+        "focus" or "modes" => Color.FromRgb(0x1F, 0x0F, 0x3D),
+        "agenda" => Color.FromRgb(0x06, 0x24, 0x38),
+        "claude" => Color.FromRgb(0x3D, 0x1C, 0x08),
+        _ => Color.FromRgb(0x0A, 0x0A, 0x0D)
+    };
+
+    // Clock & Status
     [ObservableProperty]
     public partial string FormattedTime { get; set; } = string.Empty;
 
@@ -41,41 +99,223 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string StatusSummary { get; set; } = "NOXdock dynamic island active";
 
+    [ObservableProperty]
+    public partial string QuickStatusBanner { get; set; } = string.Empty;
+
+    // Audio
+    [ObservableProperty]
+    public partial double VolumeLevel { get; set; } = 65;
+
+    [ObservableProperty]
+    public partial bool IsMuted { get; set; }
+
+    // Music Player
+    [ObservableProperty]
+    public partial bool IsMusicPlaying { get; set; }
+
+    [ObservableProperty]
+    public partial string MusicTrackTitle { get; set; } = "Nothing is playing";
+
+    [ObservableProperty]
+    public partial string MusicTrackSubtitle { get; set; } = "Start music in Spotify, or press play.";
+
+    [ObservableProperty]
+    public partial string HomeMediaSummary { get; set; } = "Nothing playing";
+
+    [ObservableProperty]
+    public partial int MusicPositionSeconds { get; set; }
+
+    [ObservableProperty]
+    public partial int MusicDurationSeconds { get; set; }
+
+    [ObservableProperty]
+    public partial string MusicElapsedLabel { get; set; } = "0:00";
+
+    [ObservableProperty]
+    public partial string MusicDurationLabel { get; set; } = "0:00";
+
+    // Focus Timer & Modes
+    [ObservableProperty]
+    public partial int FocusDurationMinutes { get; set; } = 25;
+
+    [ObservableProperty]
+    public partial int FocusRemainingSeconds { get; set; } = 25 * 60;
+
+    [ObservableProperty]
+    public partial bool IsFocusRunning { get; set; }
+
+    [ObservableProperty]
+    public partial string FocusFormattedRemaining { get; set; } = "25:00";
+
+    [ObservableProperty]
+    public partial string HomeFocusSubtitle { get; set; } = "Focus, ready";
+
+    [ObservableProperty]
+    public partial string FocusDoneAtText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWorkMode))]
+    [NotifyPropertyChangedFor(nameof(IsStudyMode))]
+    [NotifyPropertyChangedFor(nameof(IsSleepMode))]
+    [NotifyPropertyChangedFor(nameof(IsGameMode))]
+    public partial string ActiveFocusMode { get; set; } = "Work";
+
+    public bool IsWorkMode => ActiveFocusMode == "Work";
+    public bool IsStudyMode => ActiveFocusMode == "Study";
+    public bool IsSleepMode => ActiveFocusMode == "Sleep";
+    public bool IsGameMode => ActiveFocusMode == "Game";
+
+    [ObservableProperty]
+    public partial bool BlockDistractions { get; set; }
+
+    [ObservableProperty]
+    public partial bool OnlyClaudeCanReach { get; set; }
+
+    [ObservableProperty]
+    public partial bool KeepMusicOn { get; set; } = true;
+
+    // Tray
+    public ObservableCollection<TrayFileItem> TrayFiles { get; } = [];
+
+    [ObservableProperty]
+    public partial string TrayStatusText { get; set; } = "They wait here until you drag them out. Click to open.";
+
+    // Clipboard
+    public ObservableCollection<ClipItem> ClipboardItems { get; } =
+    [
+        new("TEXT", "NOXdock local clipboard ready — click Capture or copy text.", "NOXdock local clipboard ready — click Capture or copy text.", "NOW")
+    ];
+
+    // Note
+    [ObservableProperty]
+    public partial string NoteText { get; set; } = string.Empty;
+
+    public ObservableCollection<NoteChecklistItem> ChecklistItems { get; } = [];
+
+    // Agenda
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAgendaDayMode))]
+    [NotifyPropertyChangedFor(nameof(IsAgendaMonthMode))]
+    public partial string AgendaViewMode { get; set; } = "Day";
+
+    public bool IsAgendaDayMode => AgendaViewMode == "Day";
+    public bool IsAgendaMonthMode => AgendaViewMode == "Month";
+
+    [ObservableProperty]
+    public partial bool IsAddingAgendaEvent { get; set; }
+
+    [ObservableProperty]
+    public partial string NewAgendaTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string NewAgendaTime { get; set; } = "15:00";
+
+    [ObservableProperty]
+    public partial string AgendaHeaderText { get; set; } = "Nothing planned";
+
+    [ObservableProperty]
+    public partial double CurrentTimelineOffset { get; set; } = 280;
+
+    public ObservableCollection<AgendaEventItem> AgendaEvents { get; } = [];
+
+    // Mail & Chat
+    [ObservableProperty]
+    public partial int UnreadMailCount { get; set; } = 12;
+
+    [ObservableProperty]
+    public partial string ChatPromptText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ChatReplyText { get; set; } = "Ask Robo anything or connect Claude Code / Codex in Settings.";
+
     public MainWindowViewModel()
-        : this(TimeProvider.System)
+        : this(new SettingsViewModel(), TimeProvider.System)
     {
     }
 
-    public MainWindowViewModel(TimeProvider? timeProvider)
+    public MainWindowViewModel(SettingsViewModel settings, TimeProvider? timeProvider = null)
     {
+        Settings = settings;
         _timeProvider = timeProvider ?? TimeProvider.System;
+
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ClockFormat))
+            {
+                UpdateClock();
+            }
+        };
+
         UpdateClock();
+        UpdateFocusDisplays();
 
         if (Dispatcher.UIThread is not null)
         {
-            _clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => UpdateClock());
+            _clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => OnSecondTick());
             _clockTimer.Start();
+        }
+    }
+
+    partial void OnNoteTextChanged(string value) => RebuildChecklist(value);
+
+    private void OnSecondTick()
+    {
+        UpdateClock();
+
+        if (IsFocusRunning && FocusRemainingSeconds > 0)
+        {
+            FocusRemainingSeconds--;
+            if (FocusRemainingSeconds == 0)
+            {
+                IsFocusRunning = false;
+                HomeFocusSubtitle = "Focus complete!";
+                Settings.TasksDoneCount++;
+            }
+
+            UpdateFocusDisplays();
+        }
+
+        if (IsMusicPlaying && MusicDurationSeconds > 0)
+        {
+            MusicPositionSeconds++;
+            if (MusicPositionSeconds >= MusicDurationSeconds)
+            {
+                NextTrack();
+            }
+            else
+            {
+                MusicElapsedLabel = FormatMinSec(MusicPositionSeconds);
+            }
         }
     }
 
     public void UpdateClock()
     {
         var now = _timeProvider.GetLocalNow();
-        FormattedTime = now.ToString("h:mm", CultureInfo.InvariantCulture);
-        FormattedAmPm = now.ToString("tt", CultureInfo.InvariantCulture);
+        bool use24Hour = Settings.ClockFormat == "24-hour";
+
+        FormattedTime = now.ToString(use24Hour ? "HH:mm" : "h:mm", CultureInfo.InvariantCulture);
+        FormattedAmPm = use24Hour ? string.Empty : now.ToString("tt", CultureInfo.InvariantCulture);
         FormattedDate = now.ToString("ddd d MMM", CultureInfo.InvariantCulture).ToUpperInvariant();
+
+        // Update timeline indicator across 08:00..20:00 (12 hours mapped across ~560px)
+        double hoursFromEight = Math.Clamp(now.Hour + (now.Minute / 60.0) - 8.0, 0.0, 12.0);
+        CurrentTimelineOffset = hoursFromEight / 12.0 * 560.0;
+
+        UpdateFocusDoneAt();
     }
 
     [RelayCommand]
     public void Expand()
     {
-        ShellState = IslandShellState.ExpandedHome;
-        StatusSummary = "Shell state: ExpandedHome";
+        ShellState = ActiveModuleId == "home" ? IslandShellState.ExpandedHome : IslandShellState.ExpandedModule;
+        StatusSummary = $"Shell state: {ShellState}";
     }
 
     [RelayCommand]
     public void Collapse()
     {
+        IsQuickMenuOpen = false;
         ShellState = IslandShellState.Collapsed;
         StatusSummary = "Shell state: Collapsed";
     }
@@ -104,8 +344,351 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        IsQuickMenuOpen = false;
         ActiveModuleId = moduleId;
         ShellState = moduleId == "home" ? IslandShellState.ExpandedHome : IslandShellState.ExpandedModule;
         StatusSummary = $"Module active: {moduleId}";
     }
+
+    [RelayCommand]
+    public void ToggleQuickMenu() => IsQuickMenuOpen = !IsQuickMenuOpen;
+
+    [RelayCommand]
+    public void OpenAppsLauncher()
+    {
+        IsQuickMenuOpen = false;
+        ActiveModuleId = "apps";
+        ShellState = IslandShellState.ExpandedModule;
+    }
+
+    [RelayCommand]
+    public void OpenSettings(string? section)
+    {
+        IsQuickMenuOpen = false;
+        string targetSection = string.IsNullOrWhiteSpace(section) ? "Home" : section;
+        Settings.SelectSection(targetSection);
+        OpenSettingsRequested?.Invoke(targetSection);
+    }
+
+    [RelayCommand]
+    public void CheckUpdates() => QuickStatusBanner = "NOXdock v0.0.5 is up to date.";
+
+    [RelayCommand]
+    public void FoldIn() => Collapse();
+
+    [RelayCommand]
+    public void QuitApp() => QuitRequested?.Invoke();
+
+    [RelayCommand]
+    public void ToggleMute()
+    {
+        IsMuted = !IsMuted;
+        QuickStatusBanner = IsMuted ? "Audio muted" : $"Volume {(int)VolumeLevel}%";
+    }
+
+    // Music Commands
+    [RelayCommand]
+    public void TogglePlayPause()
+    {
+        if (MusicDurationSeconds == 0)
+        {
+            LoadTrack(_trackIndex);
+        }
+
+        IsMusicPlaying = !IsMusicPlaying;
+        HomeMediaSummary = IsMusicPlaying ? MusicTrackTitle : $"{MusicTrackTitle} (paused)";
+    }
+
+    [RelayCommand]
+    public void NextTrack()
+    {
+        _trackIndex = (_trackIndex + 1) % _demoTracks.Length;
+        LoadTrack(_trackIndex);
+        IsMusicPlaying = true;
+        HomeMediaSummary = MusicTrackTitle;
+    }
+
+    [RelayCommand]
+    public void PreviousTrack()
+    {
+        _trackIndex = (_trackIndex - 1 + _demoTracks.Length) % _demoTracks.Length;
+        LoadTrack(_trackIndex);
+        IsMusicPlaying = true;
+        HomeMediaSummary = MusicTrackTitle;
+    }
+
+    private void LoadTrack(int index)
+    {
+        (string title, string artist, int durationSeconds) = _demoTracks[index];
+        MusicTrackTitle = title;
+        MusicTrackSubtitle = artist;
+        MusicPositionSeconds = 0;
+        MusicDurationSeconds = durationSeconds;
+        MusicElapsedLabel = "0:00";
+        MusicDurationLabel = FormatMinSec(durationSeconds);
+    }
+
+    // Focus & Modes Commands
+    [RelayCommand]
+    public void StartPauseFocus()
+    {
+        if (FocusRemainingSeconds <= 0)
+        {
+            FocusRemainingSeconds = FocusDurationMinutes * 60;
+        }
+
+        IsFocusRunning = !IsFocusRunning;
+        HomeFocusSubtitle = IsFocusRunning ? "Focusing..." : "Focus, paused";
+        UpdateFocusDisplays();
+    }
+
+    [RelayCommand]
+    public void ResetFocus()
+    {
+        IsFocusRunning = false;
+        FocusRemainingSeconds = FocusDurationMinutes * 60;
+        HomeFocusSubtitle = "Focus, ready";
+        UpdateFocusDisplays();
+    }
+
+    [RelayCommand]
+    public void SetFocusMinutes(string? minutesText)
+    {
+        if (!int.TryParse(minutesText, CultureInfo.InvariantCulture, out int minutes) || minutes <= 0)
+        {
+            return;
+        }
+
+        IsFocusRunning = false;
+        FocusDurationMinutes = minutes;
+        FocusRemainingSeconds = minutes * 60;
+        HomeFocusSubtitle = "Focus, ready";
+        UpdateFocusDisplays();
+    }
+
+    [RelayCommand]
+    public void SelectFocusMode(string? mode)
+    {
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return;
+        }
+
+        ActiveFocusMode = mode;
+        int minutes = mode switch
+        {
+            "Work" => 50,
+            "Study" => 25,
+            "Sleep" => 45,
+            "Game" => 60,
+            _ => 25
+        };
+
+        SetFocusMinutes(minutes.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void UpdateFocusDisplays()
+    {
+        FocusFormattedRemaining = FormatMinSec(FocusRemainingSeconds);
+        UpdateFocusDoneAt();
+    }
+
+    private void UpdateFocusDoneAt()
+    {
+        var doneAt = _timeProvider.GetLocalNow().AddSeconds(FocusRemainingSeconds);
+        FocusDoneAtText = $"Done at {doneAt.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
+    }
+
+    // Tray Commands
+    [RelayCommand]
+    public void BrowseTrayFiles() => OpenTrayFilePickerRequested?.Invoke();
+
+    [RelayCommand]
+    public void RequestPhoneDrop() => TrayStatusText = "Local phone drop ready on your LAN — drag files or browse.";
+
+    public void AddTrayFiles(IEnumerable<string> filePaths)
+    {
+        foreach (string path in filePaths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            string name = Path.GetFileName(path);
+            string sizeLabel = File.Exists(path) ? FormatFileSize(new FileInfo(path).Length) : "File";
+            TrayFiles.Insert(0, new TrayFileItem(name, path, sizeLabel));
+        }
+
+        TrayStatusText = TrayFiles.Count == 0
+            ? "They wait here until you drag them out. Click to open."
+            : $"{TrayFiles.Count} file(s) staged in tray.";
+    }
+
+    [RelayCommand]
+    public void RemoveTrayFile(TrayFileItem? item)
+    {
+        if (item is not null)
+        {
+            TrayFiles.Remove(item);
+            TrayStatusText = TrayFiles.Count == 0
+                ? "They wait here until you drag them out. Click to open."
+                : $"{TrayFiles.Count} file(s) staged in tray.";
+        }
+    }
+
+    [RelayCommand]
+    public void ClearTrayFiles()
+    {
+        TrayFiles.Clear();
+        TrayStatusText = "Tray cleared.";
+    }
+
+    // Clipboard Commands
+    [RelayCommand]
+    public void CaptureClipboard() => CaptureClipboardRequested?.Invoke();
+
+    public void AddCapturedClipboardText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        string trimmed = text.Trim();
+        string preview = trimmed.Length > 58 ? string.Concat(trimmed.AsSpan(0, 58), "...") : trimmed;
+        ClipboardItems.Insert(0, new ClipItem("TEXT", preview.ReplaceLineEndings(" "), trimmed, "NOW"));
+        while (ClipboardItems.Count > 12)
+        {
+            ClipboardItems.RemoveAt(ClipboardItems.Count - 1);
+        }
+    }
+
+    [RelayCommand]
+    public void CopyClip(ClipItem? item)
+    {
+        if (item is not null)
+        {
+            CopyTextToClipboardRequested?.Invoke(item.FullText);
+            QuickStatusBanner = "Copied clip to clipboard";
+        }
+    }
+
+    [RelayCommand]
+    public void ClearClips() => ClipboardItems.Clear();
+
+    // Note Checklist Commands
+    [RelayCommand]
+    public void ToggleChecklistItem(NoteChecklistItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        string[] lines = NoteText.Split('\n');
+        if (item.LineIndex < 0 || item.LineIndex >= lines.Length)
+        {
+            return;
+        }
+
+        string line = lines[item.LineIndex];
+        lines[item.LineIndex] = item.IsChecked
+            ? line.Replace("[x] ", "[ ] ", StringComparison.OrdinalIgnoreCase)
+            : line.Replace("[ ] ", "[x] ", StringComparison.Ordinal);
+
+        NoteText = string.Join('\n', lines);
+    }
+
+    private void RebuildChecklist(string text)
+    {
+        ChecklistItems.Clear();
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        string[] lines = text.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string trimmed = lines[i].TrimStart();
+            if (trimmed.StartsWith("[ ] ", StringComparison.Ordinal))
+            {
+                ChecklistItems.Add(new NoteChecklistItem(i, trimmed[4..], false));
+            }
+            else if (trimmed.StartsWith("[x] ", StringComparison.OrdinalIgnoreCase))
+            {
+                ChecklistItems.Add(new NoteChecklistItem(i, trimmed[4..], true));
+            }
+        }
+    }
+
+    // Agenda Commands
+    [RelayCommand]
+    public void SetAgendaView(string? mode)
+    {
+        if (!string.IsNullOrWhiteSpace(mode))
+        {
+            AgendaViewMode = mode;
+        }
+    }
+
+    [RelayCommand]
+    public void ToggleAddAgenda() => IsAddingAgendaEvent = !IsAddingAgendaEvent;
+
+    [RelayCommand]
+    public void AddAgendaEvent()
+    {
+        if (string.IsNullOrWhiteSpace(NewAgendaTitle))
+        {
+            return;
+        }
+
+        string time = string.IsNullOrWhiteSpace(NewAgendaTime) ? "15:00" : NewAgendaTime.Trim();
+        AgendaEvents.Add(new AgendaEventItem(time, NewAgendaTitle.Trim()));
+        NewAgendaTitle = string.Empty;
+        IsAddingAgendaEvent = false;
+        AgendaHeaderText = $"{AgendaEvents.Count} planned";
+    }
+
+    [RelayCommand]
+    public void RemoveAgendaEvent(AgendaEventItem? item)
+    {
+        if (item is not null)
+        {
+            AgendaEvents.Remove(item);
+            AgendaHeaderText = AgendaEvents.Count == 0 ? "Nothing planned" : $"{AgendaEvents.Count} planned";
+        }
+    }
+
+    // Chat / Google Commands
+    [RelayCommand]
+    public void ConnectGoogle() => Settings.ToggleGoogleConnection();
+
+    [RelayCommand]
+    public void SendChatPrompt()
+    {
+        if (string.IsNullOrWhiteSpace(ChatPromptText))
+        {
+            return;
+        }
+
+        string prompt = ChatPromptText.Trim();
+        ChatPromptText = string.Empty;
+        ChatReplyText = $"Robo: Ready to help with \"{prompt}\". Connect Claude Code or Codex in Settings for live agent sessions.";
+    }
+
+    private static string FormatMinSec(int totalSeconds)
+    {
+        int mins = totalSeconds / 60;
+        int secs = totalSeconds % 60;
+        return string.Create(CultureInfo.InvariantCulture, $"{mins}:{secs:D2}");
+    }
+
+    private static string FormatFileSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024.0:F1} KB",
+        _ => $"{bytes / (1024.0 * 1024.0):F1} MB"
+    };
 }

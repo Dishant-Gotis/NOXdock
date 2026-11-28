@@ -24,10 +24,56 @@
       <Setter Property="Padding" Value="6 4" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Foreground" Value="#71717A" />
+      <Setter Property="CornerRadius" Value="12" />
     </Style>
     <Style Selector="Button.rail-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#1C1C20" />
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="#1C1C22" />
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="Button.rail-btn.active">
+      <Setter Property="Background" Value="#32FFFFFF" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="Padding" Value="10 4" />
+    </Style>
+
+    <Style Selector="Button.pill-btn">
+      <Setter Property="Background" Value="#1E1E24" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="10 5" />
+      <Setter Property="Foreground" Value="#E4E4E7" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.pill-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2D2D36" />
+    </Style>
+
+    <Style Selector="Button.menu-tile">
+      <Setter Property="Background" Value="#1E1E23" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="8 10" />
+      <Setter Property="Foreground" Value="#E4E4E7" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.menu-tile:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2A2A32" />
+    </Style>
+
+    <Style Selector="Button.tick-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4 2" />
+      <Setter Property="Foreground" Value="#71717A" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.tick-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#22FFFFFF" />
+      <Setter Property="CornerRadius" Value="4" />
     </Style>
 
     <!-- Unified morphing island container: single surface transforming between notch and dashboard -->
@@ -128,13 +174,13 @@
             PointerExited="OnIslandPointerExited"
             PointerPressed="OnIslandPointerPressed">
       <Panel>
-        <!-- Ambient bottom glow overlay for expanded state -->
+        <!-- Dynamic module-tinted ambient bottom glow -->
         <Border x:Name="AmbientGlowLayer" IsHitTestVisible="False">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
               <GradientStop Offset="0.0" Color="#00000000" />
-              <GradientStop Offset="0.65" Color="#FF0C0305" />
-              <GradientStop Offset="1.0" Color="#FF280A10" />
+              <GradientStop Offset="0.65" Color="#AA000000" />
+              <GradientStop Offset="1.0" Color="{Binding AmbientGlowColor}" />
             </LinearGradientBrush>
           </Border.Background>
         </Border>
@@ -146,298 +192,731 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
                 Padding="16 10 16 10">
-          <Grid RowDefinitions="Auto,*,Auto">
+          <Panel>
+            <Grid RowDefinitions="Auto,*,Auto">
 
-          <!-- TOP STATUS STRIP -->
-          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="24" Margin="0 0 0 4">
-            <!-- Left: Wireless & Date -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-              <Path Data="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4Z"
-                    Fill="#A1A1AA"
-                    Width="12"
-                    Height="12"
-                    Stretch="Uniform"
-                    VerticalAlignment="Center" />
-              <TextBlock Text="{Binding FormattedDate}"
-                         FontSize="11"
-                         FontWeight="SemiBold"
-                         Foreground="#A1A1AA"
-                         VerticalAlignment="Center" />
-            </StackPanel>
-
-            <!-- Center spacer (twin dots overlay sits here) -->
-            <Panel Grid.Column="1" />
-
-            <!-- Right: Battery Pill + Digital Time + Overflow Menu -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-              <Border Background="#2E1115"
-                      CornerRadius="10"
-                      Padding="8 2">
-                <TextBlock Text="{Binding BatterySummary}"
-                           FontSize="10"
-                           FontWeight="SemiBold"
-                           Foreground="#F87171"
-                           VerticalAlignment="Center" />
-              </Border>
-
-              <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Text="{Binding FormattedTime}"
-                           FontSize="11"
-                           FontWeight="SemiBold"
-                           Foreground="#FAFAFA"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="{Binding FormattedAmPm}"
-                           FontSize="10"
-                           Foreground="#A1A1AA"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-
-              <Button Classes="rail-btn"
-                      Command="{Binding ToggleExpandedCommand}"
-                      Content="•••"
-                      FontSize="12"
-                      Padding="4 0"
-                      VerticalAlignment="Center" />
-            </StackPanel>
-          </Grid>
-
-          <!-- CENTER CONTENT: GIANT CLOCK + 3 SUMMARY CARDS -->
-          <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="4 2 4 4">
-            <!-- Giant Digital Clock (Left) -->
-            <TextBlock Grid.Column="0"
-                       Text="{Binding FormattedTime}"
-                       FontSize="50"
-                       FontWeight="Bold"
-                       Foreground="#FFFFFF"
-                       VerticalAlignment="Center"
-                       Margin="6 0 18 0" />
-
-            <!-- Summary Cards Row (Right) -->
-            <Grid Grid.Column="1" ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-              <!-- Card 1: Connectivity -->
-              <Border Grid.Column="0"
-                      Background="#151518"
-                      BorderBrush="#25252A"
-                      BorderThickness="1"
-                      CornerRadius="12"
-                      Padding="10 8"
-                      Margin="0 0 6 0">
-                <StackPanel VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Connect"
-                             FontSize="12"
-                             FontWeight="SemiBold"
-                             Foreground="#FFFFFF" />
-                  <TextBlock Text="in Settings"
-                             FontSize="10"
-                             Foreground="#71717A" />
-                </StackPanel>
-              </Border>
-
-              <!-- Card 2: Music / Media -->
-              <Border Grid.Column="1"
-                      Background="#151518"
-                      BorderBrush="#25252A"
-                      BorderThickness="1"
-                      CornerRadius="12"
-                      Padding="8"
-                      Margin="0 0 6 0">
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                  <Border Width="28"
-                          Height="28"
-                          CornerRadius="6"
-                          VerticalAlignment="Center">
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                        <GradientStop Offset="0.0" Color="#6B1D2F" />
-                        <GradientStop Offset="1.0" Color="#2A0A12" />
-                      </LinearGradientBrush>
-                    </Border.Background>
-                    <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                          Fill="#FFA4B4"
+              <!-- TOP STATUS STRIP -->
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="24" Margin="0 0 0 4">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                  <Button Classes="rail-btn"
+                          Padding="2"
+                          IsVisible="{Binding Settings.ShowWifiAndBluetooth}"
+                          Command="{Binding OpenSettingsCommand}"
+                          CommandParameter="Island"
+                          ToolTip.Tip="Connectivity &amp; Island Settings">
+                    <Path Data="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4Z"
+                          Fill="#A1A1AA"
                           Width="12"
                           Height="12"
-                          Stretch="Uniform"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center" />
-                  </Border>
-                  <TextBlock Text="Nothing playing"
+                          Stretch="Uniform" />
+                  </Button>
+                  <TextBlock Text="{Binding FormattedDate}"
                              FontSize="11"
-                             Foreground="#D4D4D8"
+                             FontWeight="SemiBold"
+                             Foreground="#A1A1AA"
                              VerticalAlignment="Center" />
                 </StackPanel>
-              </Border>
 
-              <!-- Card 3: Focus Timer -->
-              <Border Grid.Column="2"
-                      Background="#151518"
-                      BorderBrush="#25252A"
-                      BorderThickness="1"
-                      CornerRadius="12"
-                      Padding="10 8">
-                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                  <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="25:00"
-                               FontSize="12"
-                               FontWeight="Bold"
-                               Foreground="#FFFFFF" />
-                    <TextBlock Text="Focus, ready"
+                <TextBlock Grid.Column="1"
+                           Text="{Binding QuickStatusBanner}"
+                           FontSize="10"
+                           Foreground="#A1A1AA"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="0 0 10 0" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                  <Border Background="#2E1115" CornerRadius="10" Padding="8 2">
+                    <TextBlock Text="{Binding BatterySummary}"
                                FontSize="10"
-                               Foreground="#71717A" />
-                  </StackPanel>
-                  <Border Grid.Column="1"
-                          Width="24"
-                          Height="24"
-                          CornerRadius="12"
-                          Background="#FFFFFF"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Center">
-                    <Path Data="M8 5v14l11-7z"
-                          Fill="#000000"
-                          Width="10"
-                          Height="10"
-                          Stretch="Uniform"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center" />
+                               FontWeight="SemiBold"
+                               Foreground="#F87171"
+                               VerticalAlignment="Center" />
                   </Border>
-                </Grid>
-              </Border>
-            </Grid>
-          </Grid>
 
-          <!-- BOTTOM MODULE RAIL -->
-          <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Height="32" Margin="0 4 0 2">
-            <!-- Left: Add Module Button -->
-            <Border Grid.Column="0"
-                    Width="26"
-                    Height="26"
-                    CornerRadius="8"
-                    Background="#18181C"
-                    VerticalAlignment="Center">
-              <TextBlock Text="+"
-                         FontSize="15"
-                         Foreground="#A1A1AA"
-                         HorizontalAlignment="Center"
-                         VerticalAlignment="Center" />
-            </Border>
+                  <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FormattedTime}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#FAFAFA"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FormattedAmPm}"
+                               FontSize="10"
+                               Foreground="#A1A1AA"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
 
-            <!-- Center: Module Nav Rail -->
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="4">
+                  <Button Classes="rail-btn"
+                          Command="{Binding ToggleQuickMenuCommand}"
+                          Content="•••"
+                          FontSize="12"
+                          Padding="6 0"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="Quick Menu" />
+                </StackPanel>
+              </Grid>
 
-              <!-- Active HOME Pill -->
-              <Border Background="#3B1720"
-                      CornerRadius="12"
-                      Padding="10 4">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                  <Path Data="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
-                        Fill="#FFFFFF"
-                        Width="11"
-                        Height="11"
-                        Stretch="Uniform"
-                        VerticalAlignment="Center" />
-                  <TextBlock Text="HOME"
-                             FontSize="10"
+              <!-- CENTER MODULE CONTENT AREA -->
+              <Panel Grid.Row="1" Margin="2 2 2 2">
+
+                <!-- 1. HOME MODULE -->
+                <Grid IsVisible="{Binding IsHomeActive}" ColumnDefinitions="Auto,*">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding FormattedTime}"
+                             FontSize="50"
                              FontWeight="Bold"
                              Foreground="#FFFFFF"
-                             VerticalAlignment="Center" />
+                             VerticalAlignment="Center"
+                             Margin="6 0 18 0" />
+
+                  <Grid Grid.Column="1" ColumnDefinitions="*,*,*" VerticalAlignment="Center">
+                    <!-- Card 1: Connect in Settings -->
+                    <Button Grid.Column="0"
+                            Command="{Binding OpenSettingsCommand}"
+                            CommandParameter="Connections"
+                            Background="#151518"
+                            BorderBrush="#25252A"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="10 8"
+                            Margin="0 0 6 0"
+                            Height="58"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Cursor="Hand">
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Connect" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                        <TextBlock Text="in Settings" FontSize="10" Foreground="#71717A" />
+                      </StackPanel>
+                    </Button>
+
+                    <!-- Card 2: Media -->
+                    <Button Grid.Column="1"
+                            Command="{Binding SelectModuleCommand}"
+                            CommandParameter="music"
+                            Background="#151518"
+                            BorderBrush="#25252A"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="8"
+                            Margin="0 0 6 0"
+                            Height="58"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Cursor="Hand">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Width="28" Height="28" CornerRadius="6" VerticalAlignment="Center">
+                          <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                              <GradientStop Offset="0.0" Color="#6B1D2F" />
+                              <GradientStop Offset="1.0" Color="#2A0A12" />
+                            </LinearGradientBrush>
+                          </Border.Background>
+                          <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
+                                Fill="#FFA4B4"
+                                Width="12"
+                                Height="12"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding HomeMediaSummary}"
+                                   FontSize="11"
+                                   Foreground="#D4D4D8"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="82" />
+                      </StackPanel>
+                    </Button>
+
+                    <!-- Card 3: Focus Quick Start -->
+                    <Border Grid.Column="2"
+                            Background="#151518"
+                            BorderBrush="#25252A"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="10 8"
+                            Height="58">
+                      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                        <Button Grid.Column="0"
+                                Command="{Binding SelectModuleCommand}"
+                                CommandParameter="focus"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                HorizontalContentAlignment="Left"
+                                Cursor="Hand">
+                          <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" />
+                            <TextBlock Text="{Binding HomeFocusSubtitle}" FontSize="10" Foreground="#71717A" />
+                          </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1"
+                                Command="{Binding StartPauseFocusCommand}"
+                                Width="26"
+                                Height="26"
+                                CornerRadius="13"
+                                Background="#FFFFFF"
+                                Padding="0"
+                                Cursor="Hand">
+                          <Path Data="M8 5v14l11-7z"
+                                Fill="#000000"
+                                Width="10"
+                                Height="10"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </Grid>
+                </Grid>
+
+                <!-- 2. CLAUDE / AI ACTIVITY MODULE -->
+                <StackPanel IsVisible="{Binding IsClaudeActive}" Spacing="8" VerticalAlignment="Center">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="CLAUDE CODE" FontSize="10" FontWeight="Bold" Foreground="#A1A1AA" />
+                    <TextBlock Text="Claude Code" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                  </StackPanel>
+                  <Border Background="#151517" BorderBrush="#26262B" BorderThickness="1" CornerRadius="12" Padding="12 10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="See right away what Claude Code is doing" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                        <TextBlock Text="Working, a question, done or an error: NOXdock shows it live." FontSize="11" Foreground="#A1A1AA" />
+                      </StackPanel>
+                      <Button Grid.Column="1"
+                              Content="Connect in NOXdock"
+                              Command="{Binding OpenSettingsCommand}"
+                              CommandParameter="Connections"
+                              Background="#C5EB7C"
+                              Foreground="#09090B"
+                              FontWeight="SemiBold"
+                              FontSize="11"
+                              CornerRadius="12"
+                              Padding="12 6"
+                              VerticalAlignment="Center"
+                              Cursor="Hand" />
+                    </Grid>
+                  </Border>
                 </StackPanel>
-              </Border>
 
-              <!-- Other Module Buttons -->
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="weather"
-                      ToolTip.Tip="Weather">
-                <TextBlock Text="☼" FontSize="13" />
-              </Button>
+                <!-- 3. MUSIC MODULE -->
+                <Grid IsVisible="{Binding IsMusicActive}" RowDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                  <StackPanel Grid.Row="0" Spacing="2">
+                    <TextBlock Text="{Binding MusicTrackTitle}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" />
+                    <TextBlock Text="{Binding MusicTrackSubtitle}" FontSize="11" Foreground="#A1A1AA" />
+                  </StackPanel>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="media"
-                      ToolTip.Tip="Media">
-                <TextBlock Text="♫" FontSize="12" />
-              </Button>
+                  <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0 12 0 6" VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0" Text="{Binding MusicElapsedLabel}" FontSize="10" Foreground="#D4D4D8" Margin="0 0 8 0" VerticalAlignment="Center" />
+                    <ProgressBar Grid.Column="1"
+                                 Minimum="0"
+                                 Maximum="{Binding MusicDurationSeconds}"
+                                 Value="{Binding MusicPositionSeconds}"
+                                 Height="4"
+                                 Foreground="#FFFFFF"
+                                 Background="#33FFFFFF"
+                                 VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding MusicDurationLabel}" FontSize="10" Foreground="#D4D4D8" Margin="8 0 0 0" VerticalAlignment="Center" />
+                  </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="messages"
-                      ToolTip.Tip="Messages">
-                <TextBlock Text="💬" FontSize="11" />
-              </Button>
+                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                      <Button Classes="rail-btn" Command="{Binding PreviousTrackCommand}" Content="⏮" FontSize="15" Foreground="#FFFFFF" />
+                      <Button Command="{Binding TogglePlayPauseCommand}"
+                              Width="34"
+                              Height="34"
+                              CornerRadius="17"
+                              Background="#FFFFFF"
+                              Foreground="#000000"
+                              FontSize="13"
+                              Content="▶"
+                              HorizontalContentAlignment="Center"
+                              VerticalContentAlignment="Center"
+                              Cursor="Hand" />
+                      <Button Classes="rail-btn" Command="{Binding NextTrackCommand}" Content="⏭" FontSize="15" Foreground="#FFFFFF" />
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Classes="pill-btn"
+                            HorizontalAlignment="Right"
+                            Content="💻"
+                            Command="{Binding OpenSettingsCommand}"
+                            CommandParameter="Island"
+                            ToolTip.Tip="Audio Output" />
+                  </Grid>
+                </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="timer"
-                      ToolTip.Tip="Timer">
-                <TextBlock Text="⏱" FontSize="12" />
-              </Button>
+                <!-- 4. MESSAGES / AI CHAT MODULE -->
+                <Grid IsVisible="{Binding IsMessagesActive}" RowDefinitions="*,Auto" Margin="0 4">
+                  <Border Grid.Row="0" Background="#141418" CornerRadius="10" Padding="10 8" Margin="0 0 0 8">
+                    <TextBlock Text="{Binding ChatReplyText}" FontSize="12" Foreground="#E4E4E7" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Border>
+                  <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Grid.Column="0"
+                             PlaceholderText="Ask Robo or send a quick note..."
+                             Text="{Binding ChatPromptText}"
+                             Background="#18181D"
+                             CornerRadius="8" />
+                    <Button Grid.Column="1"
+                            Content="Send"
+                            Command="{Binding SendChatPromptCommand}"
+                            Background="#FFFFFF"
+                            Foreground="#000000"
+                            FontWeight="SemiBold"
+                            CornerRadius="8"
+                            Padding="14 6" />
+                  </Grid>
+                </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="sleep"
-                      ToolTip.Tip="Focus / Sleep">
-                <TextBlock Text="☾" FontSize="12" />
-              </Button>
+                <!-- 5. FOCUS TIMER MODULE -->
+                <Grid IsVisible="{Binding IsFocusActive}" RowDefinitions="*,Auto" VerticalAlignment="Center">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="38" FontWeight="Bold" Foreground="#FFFFFF" />
+                      <TextBlock Text="{Binding FocusDoneAtText}" FontSize="11" Foreground="#A1A1AA" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Button Classes="pill-btn" Content="Reset" Command="{Binding ResetFocusCommand}" />
+                      <Button Command="{Binding StartPauseFocusCommand}"
+                              Background="#FFFFFF"
+                              Foreground="#000000"
+                              FontWeight="SemiBold"
+                              CornerRadius="16"
+                              Padding="18 8"
+                              Content="Start / Pause"
+                              Cursor="Hand" />
+                    </StackPanel>
+                  </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="tasks"
-                      ToolTip.Tip="Tasks">
-                <TextBlock Text="🗖" FontSize="11" />
-              </Button>
+                  <!-- Interactive 0..60 Tick Ruler -->
+                  <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*" Margin="0 10 0 0">
+                    <Button Grid.Column="0" Classes="tick-btn" Content="0" Command="{Binding SetFocusMinutesCommand}" CommandParameter="5" HorizontalAlignment="Left" />
+                    <Button Grid.Column="1" Classes="tick-btn" Content="10" Command="{Binding SetFocusMinutesCommand}" CommandParameter="10" HorizontalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="tick-btn" Content="20" Command="{Binding SetFocusMinutesCommand}" CommandParameter="20" HorizontalAlignment="Center" />
+                    <Button Grid.Column="3" Classes="tick-btn" Content="25" Command="{Binding SetFocusMinutesCommand}" CommandParameter="25" HorizontalAlignment="Center" Foreground="#FFFFFF" FontWeight="Bold" />
+                    <Button Grid.Column="4" Classes="tick-btn" Content="30" Command="{Binding SetFocusMinutesCommand}" CommandParameter="30" HorizontalAlignment="Center" />
+                    <Button Grid.Column="5" Classes="tick-btn" Content="45" Command="{Binding SetFocusMinutesCommand}" CommandParameter="45" HorizontalAlignment="Center" />
+                    <Button Grid.Column="6" Classes="tick-btn" Content="60" Command="{Binding SetFocusMinutesCommand}" CommandParameter="60" HorizontalAlignment="Right" />
+                  </Grid>
+                </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="files"
-                      ToolTip.Tip="File Tray">
-                <TextBlock Text="🗎" FontSize="12" />
-              </Button>
+                <!-- 6. MODES MODULE -->
+                <Grid IsVisible="{Binding IsModesActive}" ColumnDefinitions="130,*" ColumnSpacing="14">
+                  <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="💼  Work" Command="{Binding SelectFocusModeCommand}" CommandParameter="Work" />
+                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="📖  Study" Command="{Binding SelectFocusModeCommand}" CommandParameter="Study" />
+                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="☾  Sleep" Command="{Binding SelectFocusModeCommand}" CommandParameter="Sleep" />
+                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="🎮  Game" Command="{Binding SelectFocusModeCommand}" CommandParameter="Game" />
+                  </StackPanel>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="agenda"
-                      ToolTip.Tip="Agenda">
-                <TextBlock Text="📅" FontSize="12" />
-              </Button>
+                  <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="{Binding FocusFormattedRemaining}" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                      <Button Grid.Column="1"
+                              Content="Start"
+                              Command="{Binding StartPauseFocusCommand}"
+                              Background="#FFFFFF"
+                              Foreground="#000000"
+                              FontWeight="SemiBold"
+                              CornerRadius="14"
+                              Padding="16 6"
+                              Cursor="Hand" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Block YouTube, TikTok, Instagram" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding BlockDistractions}" OnContent="" OffContent="" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Only Claude can reach you" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding OnlyClaudeCanReach}" OnContent="" OffContent="" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Keep my music on" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepMusicOn}" OnContent="" OffContent="" />
+                    </Grid>
+                  </StackPanel>
+                </Grid>
 
-              <Button Classes="rail-btn"
-                      Command="{Binding SelectModuleCommand}"
-                      CommandParameter="mail"
-                      ToolTip.Tip="Mail">
-                <TextBlock Text="✉" FontSize="12" />
-              </Button>
-            </StackPanel>
+                <!-- 7. FILE TRAY MODULE -->
+                <Grid IsVisible="{Binding IsTrayActive}" ColumnDefinitions="140,*" ColumnSpacing="16">
+                  <Border x:Name="TrayDropZone"
+                          Grid.Column="0"
+                          Height="104"
+                          CornerRadius="12"
+                          BorderBrush="#3F3F46"
+                          BorderThickness="1"
+                          Background="#0A0A0C"
+                          DragDrop.AllowDrop="True"
+                          Cursor="Hand"
+                          PointerPressed="OnTrayDropZonePressed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+                      <TextBlock Text="Drop" FontSize="12" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                      <TextBlock Text="here" FontSize="12" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
 
-            <!-- Right: Volume / Speaker Button -->
-            <Button Grid.Column="2"
-                    Classes="rail-btn"
-                    VerticalAlignment="Center"
-                    ToolTip.Tip="Master Audio">
-              <Path Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
-                    Fill="#71717A"
-                    Width="13"
-                    Height="13"
-                    Stretch="Uniform"
-                    VerticalAlignment="Center" />
-            </Button>
-          </Grid>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock Text="Drop files here" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                    <TextBlock Text="{Binding TrayStatusText}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Content="📱 Get from your phone"
+                              Command="{Binding RequestPhoneDropCommand}"
+                              Background="#FFFFFF"
+                              Foreground="#000000"
+                              FontWeight="SemiBold"
+                              CornerRadius="12"
+                              Padding="12 6"
+                              FontSize="11"
+                              Cursor="Hand" />
+                      <Button Classes="pill-btn" Content="Browse" Command="{Binding BrowseTrayFilesCommand}" />
+                      <Button Classes="pill-btn" Content="Clear" Command="{Binding ClearTrayFilesCommand}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
 
-          </Grid>
+                <!-- 8. CLIPS / CLIPBOARD MODULE -->
+                <Grid IsVisible="{Binding IsClipsActive}" RowDefinitions="Auto,*">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0 0 0 6">
+                    <TextBlock Grid.Column="0" Text="CLIPBOARD HISTORY" FontSize="10" FontWeight="Bold" Foreground="#71717A" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="pill-btn" Content="+ Capture" Command="{Binding CaptureClipboardCommand}" Margin="0 0 6 0" Padding="8 3" />
+                    <Button Grid.Column="2" Classes="pill-btn" Content="Clear" Command="{Binding ClearClipsCommand}" Padding="8 3" />
+                  </Grid>
+                  <ScrollViewer Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding ClipboardItems}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ClipItem">
+                          <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CopyClipCommand}"
+                                  CommandParameter="{Binding}"
+                                  Background="Transparent"
+                                  BorderBrush="#1F1F24"
+                                  BorderThickness="0,0,0,1"
+                                  HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch"
+                                  Padding="4 6"
+                                  Cursor="Hand">
+                            <Grid ColumnDefinitions="46,*,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="10" Foreground="#71717A" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding PreviewText}" FontSize="12" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding AgeLabel}" FontSize="10" Foreground="#71717A" Margin="8 0 0 0" VerticalAlignment="Center" />
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Grid>
+
+                <!-- 9. NOTE MODULE -->
+                <Grid IsVisible="{Binding IsNoteActive}" ColumnDefinitions="*,1,*" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="NOTE" FontSize="10" FontWeight="Bold" Foreground="#71717A" />
+                    <TextBox Text="{Binding NoteText}"
+                             PlaceholderText="Click to type"
+                             AcceptsReturn="True"
+                             Height="86"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Foreground="#FFFFFF"
+                             FontSize="15" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="#242429" Width="1" />
+                  <ScrollViewer Grid.Column="2">
+                    <StackPanel Spacing="6" VerticalAlignment="Center">
+                      <TextBlock Text="Start a line with [ ] and you get a check circle. Everything saves by itself."
+                                 FontSize="11"
+                                 Foreground="#A1A1AA"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding !ChecklistItems.Count}" />
+                      <ItemsControl ItemsSource="{Binding ChecklistItems}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:NoteChecklistItem">
+                            <CheckBox IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                      Content="{Binding Text}"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleChecklistItemCommand}"
+                                      CommandParameter="{Binding}"
+                                      Foreground="#E4E4E7"
+                                      FontSize="12" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </ScrollViewer>
+                </Grid>
+
+                <!-- 10. AGENDA MODULE -->
+                <Grid IsVisible="{Binding IsAgendaActive}" RowDefinitions="Auto,*,Auto">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="TODAY" FontSize="10" FontWeight="Bold" Foreground="#71717A" />
+                      <TextBlock Text="{Binding AgendaHeaderText}" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="#1A1A20" CornerRadius="10" Padding="3" VerticalAlignment="Center" Margin="0 0 8 0">
+                      <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="pill-btn" Content="Day" Command="{Binding SetAgendaViewCommand}" CommandParameter="Day" Padding="10 4" />
+                        <Button Classes="pill-btn" Content="Month" Command="{Binding SetAgendaViewCommand}" CommandParameter="Month" Padding="10 4" />
+                      </StackPanel>
+                    </Border>
+                    <Button Grid.Column="2"
+                            Content="+"
+                            Command="{Binding ToggleAddAgendaCommand}"
+                            Width="28"
+                            Height="28"
+                            CornerRadius="14"
+                            Background="#FFFFFF"
+                            Foreground="#000000"
+                            FontWeight="Bold"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Cursor="Hand" />
+                  </Grid>
+
+                  <!-- Inline Quick Add Event -->
+                  <Grid Grid.Row="1" IsVisible="{Binding IsAddingAgendaEvent}" ColumnDefinitions="80,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                    <TextBox Grid.Column="0" PlaceholderText="15:00" Text="{Binding NewAgendaTime}" />
+                    <TextBox Grid.Column="1" PlaceholderText="Event title..." Text="{Binding NewAgendaTitle}" />
+                    <Button Grid.Column="2" Content="Add" Command="{Binding AddAgendaEventCommand}" Background="#FFFFFF" Foreground="#000000" CornerRadius="8" Padding="10 5" />
+                  </Grid>
+
+                  <!-- Horizontal Timeline -->
+                  <Panel Grid.Row="1" IsVisible="{Binding !IsAddingAgendaEvent}" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,*,*,*">
+                      <TextBlock Grid.Column="0" Text="08:00" FontSize="10" Foreground="#71717A" />
+                      <TextBlock Grid.Column="1" Text="12:00" FontSize="10" Foreground="#71717A" />
+                      <TextBlock Grid.Column="2" Text="16:00" FontSize="10" Foreground="#71717A" />
+                      <TextBlock Grid.Column="3" Text="20:00" FontSize="10" Foreground="#71717A" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Border Width="3" Height="28" CornerRadius="1.5" Background="#FFFFFF" HorizontalAlignment="Left" Margin="260 0 0 0" />
+                  </Panel>
+
+                  <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Classes="pill-btn" Content="G  Sign in with Google" Command="{Binding ConnectGoogleCommand}" />
+                    <Button Classes="rail-btn" Content="Other calendar" Command="{Binding OpenSettingsCommand}" CommandParameter="Island" FontSize="11" />
+                  </StackPanel>
+                </Grid>
+
+                <!-- 11. MAIL MODULE -->
+                <StackPanel IsVisible="{Binding IsMailActive}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                  <TextBlock Text="{Binding UnreadMailCount}"
+                             FontSize="26"
+                             FontWeight="Bold"
+                             Foreground="#FFFFFF"
+                             HorizontalAlignment="Center" />
+                  <TextBlock Text="NOXdock only sees how many. Not who, and not what."
+                             FontSize="12"
+                             Foreground="#E4E4E7"
+                             HorizontalAlignment="Center" />
+                  <Button Classes="pill-btn"
+                          Content="G  Sign in with Google"
+                          Command="{Binding ConnectGoogleCommand}"
+                          HorizontalAlignment="Center"
+                          Padding="16 7" />
+                </StackPanel>
+
+                <!-- 12. ALL APPS LAUNCHER -->
+                <StackPanel IsVisible="{Binding IsAppsActive}" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="Apps" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                  <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="music">
+                      <StackPanel Spacing="3"><TextBlock Text="♫" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Music" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="messages">
+                      <StackPanel Spacing="3"><TextBlock Text="••" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Robo" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="claude">
+                      <StackPanel Spacing="3"><TextBlock Text="✳" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Claude" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="focus">
+                      <StackPanel Spacing="3"><TextBlock Text="⏱" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Focus" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="tray">
+                      <StackPanel Spacing="3"><TextBlock Text="📥" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Tray" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="clips">
+                      <StackPanel Spacing="3"><TextBlock Text="📋" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Clipboard" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="note">
+                      <StackPanel Spacing="3"><TextBlock Text="📄" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Note" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="agenda">
+                      <StackPanel Spacing="3"><TextBlock Text="📅" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Calendar" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="mail">
+                      <StackPanel Spacing="3"><TextBlock Text="✉" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Mail" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding OpenSettingsCommand}" CommandParameter="Home">
+                      <StackPanel Spacing="3"><TextBlock Text="⚙" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Settings" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+
+              </Panel>
+
+              <!-- BOTTOM MODULE RAIL -->
+              <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Height="32" Margin="0 4 0 0">
+                <!-- Left: + Apps Launcher -->
+                <Button Grid.Column="0"
+                        Classes="rail-btn"
+                        Command="{Binding OpenAppsLauncherCommand}"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        ToolTip.Tip="All Apps">
+                  <TextBlock Text="+" FontSize="16" Foreground="#A1A1AA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Center: Module Nav Rail -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                  <Button Classes="rail-btn" Classes.active="{Binding IsHomeActive}" Command="{Binding SelectModuleCommand}" CommandParameter="home" ToolTip.Tip="Home">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="⌂" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="HOME" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsHomeActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsClaudeActive}" Command="{Binding SelectModuleCommand}" CommandParameter="claude" ToolTip.Tip="Claude Code">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="✳" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="CLAUDE" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsClaudeActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsMusicActive}" Command="{Binding SelectModuleCommand}" CommandParameter="music" ToolTip.Tip="Music">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="♫" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="MUSIC" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsMusicActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsMessagesActive}" Command="{Binding SelectModuleCommand}" CommandParameter="messages" ToolTip.Tip="Robo Chat">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="💬" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="CHAT" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsMessagesActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsFocusActive}" Command="{Binding SelectModuleCommand}" CommandParameter="focus" ToolTip.Tip="Focus Timer">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="⏱" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="FOCUS" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsFocusActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsModesActive}" Command="{Binding SelectModuleCommand}" CommandParameter="modes" ToolTip.Tip="Modes">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="☾" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="MODES" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsModesActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsTrayActive}" Command="{Binding SelectModuleCommand}" CommandParameter="tray" ToolTip.Tip="File Tray">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="📥" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="TRAY" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsTrayActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsClipsActive}" Command="{Binding SelectModuleCommand}" CommandParameter="clips" ToolTip.Tip="Clipboard">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="📋" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="CLIPS" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsClipsActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsNoteActive}" Command="{Binding SelectModuleCommand}" CommandParameter="note" ToolTip.Tip="Note">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="📄" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="NOTE" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsNoteActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsAgendaActive}" Command="{Binding SelectModuleCommand}" CommandParameter="agenda" ToolTip.Tip="Agenda">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="📅" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="AGENDA" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsAgendaActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="rail-btn" Classes.active="{Binding IsMailActive}" Command="{Binding SelectModuleCommand}" CommandParameter="mail" ToolTip.Tip="Mail">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="✉" FontSize="11" VerticalAlignment="Center" />
+                      <TextBlock Text="MAIL" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsMailActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <!-- Right: Volume / Mute -->
+                <Button Grid.Column="2"
+                        Classes="rail-btn"
+                        Command="{Binding ToggleMuteCommand}"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="Toggle Mute">
+                  <Path Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                        Fill="#71717A"
+                        Width="13"
+                        Height="13"
+                        Stretch="Uniform"
+                        VerticalAlignment="Center" />
+                </Button>
+              </Grid>
+
+            </Grid>
+
+            <!-- QUICK MENU POPOVER OVERLAY (••• menu from Screenshot 145629) -->
+            <Border IsVisible="{Binding IsQuickMenuOpen}"
+                    Width="250"
+                    Background="#141418"
+                    BorderBrush="#2A2A32"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="10"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0 28 0 0">
+              <StackPanel Spacing="8">
+                <Border Background="#1F1F26" CornerRadius="10" Padding="10 4">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="🔊" FontSize="12" VerticalAlignment="Center" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding VolumeLevel}" />
+                  </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                  <Button Grid.Row="0" Grid.Column="0" Classes="menu-tile" Command="{Binding OpenAppsLauncherCommand}">
+                    <StackPanel Spacing="3"><TextBlock Text="⊞" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="All apps" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Grid.Row="0" Grid.Column="1" Classes="menu-tile" Command="{Binding OpenSettingsCommand}" CommandParameter="Island">
+                    <StackPanel Spacing="3"><TextBlock Text="✎" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Customize" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Grid.Row="0" Grid.Column="2" Classes="menu-tile" Command="{Binding OpenSettingsCommand}" CommandParameter="Home">
+                    <StackPanel Spacing="3"><TextBlock Text="⚙" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Settings" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Grid.Row="1" Grid.Column="0" Classes="menu-tile" Command="{Binding CheckUpdatesCommand}">
+                    <StackPanel Spacing="3"><TextBlock Text="↻" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Updates" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Grid.Row="1" Grid.Column="1" Classes="menu-tile" Command="{Binding FoldInCommand}">
+                    <StackPanel Spacing="3"><TextBlock Text="⌃" FontSize="14" HorizontalAlignment="Center" /><TextBlock Text="Fold in" FontSize="10" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Grid.Row="1" Grid.Column="2" Classes="menu-tile" Command="{Binding QuitAppCommand}">
+                    <StackPanel Spacing="3"><TextBlock Text="⏻" FontSize="14" Foreground="#F87171" HorizontalAlignment="Center" /><TextBlock Text="Quit" FontSize="10" Foreground="#F87171" HorizontalAlignment="Center" /></StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+          </Panel>
         </Border>
 
         <!-- Persistent twin dots anchored at top-center across collapsed & expanded states -->
         <Button x:Name="TwinDotsButton"
                 Command="{Binding TogglePinCommand}"
+                IsVisible="{Binding Settings.ShowRobosEyes}"
                 Background="Transparent"
                 BorderThickness="0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
                 Margin="0 15 0 0"
                 Padding="6 2"
-                Cursor="Hand">
+                Cursor="Hand"
+                ToolTip.Tip="Pin / Unpin Island">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
             <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />

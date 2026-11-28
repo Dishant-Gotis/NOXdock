@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NOXdock.App.ViewModels;
 
@@ -26,6 +28,7 @@ public sealed partial class MainWindow : Window
 
     private readonly DispatcherTimer _collapseDebounceTimer;
     private readonly DispatcherTimer _shrinkWindowTimer;
+    private SettingsWindow? _settingsWindow;
 
     public MainWindowViewModel ViewModel => (MainWindowViewModel)DataContext!;
 
@@ -52,6 +55,13 @@ public sealed partial class MainWindow : Window
         _shrinkWindowTimer.Tick += OnShrinkWindowTick;
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.OpenSettingsRequested += OnOpenSettingsRequested;
+        viewModel.QuitRequested += OnQuitRequested;
+        viewModel.OpenTrayFilePickerRequested += OnOpenTrayFilePickerRequestedAsync;
+        viewModel.CopyTextToClipboardRequested += OnCopyTextToClipboardRequestedAsync;
+        viewModel.CaptureClipboardRequested += OnCaptureClipboardRequestedAsync;
+
+        TrayDropZone.AddHandler(DragDrop.DropEvent, OnTrayFilesDropped);
 
         Loaded += (_, _) => ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
         Deactivated += OnWindowDeactivated;
@@ -62,7 +72,7 @@ public sealed partial class MainWindow : Window
         _collapseDebounceTimer.Stop();
         _shrinkWindowTimer.Stop();
 
-        if (ViewModel is { IsExpanded: false } vm)
+        if (ViewModel is { IsExpanded: false } vm && vm.Settings.OpenOnHover)
         {
             vm.Expand();
         }
@@ -85,6 +95,114 @@ public sealed partial class MainWindow : Window
         if (ViewModel is { IsExpanded: false } vm)
         {
             vm.Expand();
+        }
+    }
+
+    private void OnTrayDropZonePressed(object? sender, PointerPressedEventArgs e)
+    {
+        e.Handled = true;
+        ViewModel.BrowseTrayFilesCommand.Execute(null);
+    }
+
+    private void OnTrayFilesDropped(object? sender, DragEventArgs e)
+    {
+        var files = e.DataTransfer.TryGetFiles();
+        if (files is null)
+        {
+            return;
+        }
+
+        List<string> paths = [];
+        foreach (var item in files)
+        {
+            string? localPath = item.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(localPath))
+            {
+                paths.Add(localPath);
+            }
+        }
+
+        if (paths.Count > 0)
+        {
+            ViewModel.AddTrayFiles(paths);
+        }
+    }
+
+    private async void OnOpenTrayFilePickerRequestedAsync()
+    {
+        var topLevel = GetTopLevel(this);
+        if (topLevel?.StorageProvider is null)
+        {
+            return;
+        }
+
+        var selected = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Add files to NOXdock Tray",
+            AllowMultiple = true
+        });
+
+        List<string> paths = [];
+        foreach (var file in selected)
+        {
+            string? localPath = file.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(localPath))
+            {
+                paths.Add(localPath);
+            }
+        }
+
+        if (paths.Count > 0)
+        {
+            ViewModel.AddTrayFiles(paths);
+        }
+    }
+
+    private async void OnCopyTextToClipboardRequestedAsync(string text)
+    {
+        var clipboard = GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(text));
+            await clipboard.SetDataAsync(data);
+        }
+    }
+
+    private async void OnCaptureClipboardRequestedAsync()
+    {
+        var clipboard = GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+        {
+            return;
+        }
+
+        using var data = await clipboard.TryGetDataAsync();
+        string? text = data is null ? null : await data.TryGetTextAsync();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            ViewModel.AddCapturedClipboardText(text);
+        }
+    }
+
+    private void OnOpenSettingsRequested(string section)
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(ViewModel.Settings);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    private static void OnQuitRequested()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.Shutdown();
         }
     }
 
@@ -138,7 +256,7 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            // Keep the expanded transparent OS window alive until the 360ms collapse morph finishes, then shrink to notch size.
+            // Keep the expanded transparent OS window alive until the 520ms collapse morph finishes, then shrink to notch size.
             _shrinkWindowTimer.Stop();
             _shrinkWindowTimer.Start();
         }
