@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>NOXdock.Installer</RootNamespace>
+    <AssemblyName>NOXdock-setup</AssemblyName>
+    <ApplicationIcon>..\NOXdock.App\Assets\noxdock.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock-icon.png" Link="Assets\noxdock-icon.png" />
+    <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock-lockup.png" Link="Assets\noxdock-lockup.png" />
+    <AvaloniaResource Include="..\NOXdock.App\Assets\noxdock.ico" Link="Assets\noxdock.ico" />
+    <EmbeddedResource Include="Payload\NOXdockPayload.zip"
+                      Condition="Exists('Payload\NOXdockPayload.zip')"
+                      LogicalName="NOXdockPayload.zip" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+</Project>

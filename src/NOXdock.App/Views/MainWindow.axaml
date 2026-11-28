@@ -132,6 +132,19 @@
       <Setter Property="CornerRadius" Value="0,0,24,24" />
     </Style>
 
+    <!-- Dark obsidian backing in 3rd form so background text never bleeds through -->
+    <Style Selector="Border#ExpandedDarkBacking">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#IslandContainer.expanded Border#ExpandedDarkBacking">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
     <!-- Subtle ambient bottom glow fades in smoothly on expansion -->
     <Style Selector="Border#AmbientGlowLayer">
       <Setter Property="Opacity" Value="0" />
@@ -217,6 +230,9 @@
         </LinearGradientBrush>
       </Border.BorderBrush>
       <Panel>
+        <!-- Near-opaque dark backing for expanded 3rd form readability -->
+        <Border x:Name="ExpandedDarkBacking" Background="#FA050609" IsHitTestVisible="False" />
+
         <!-- Dynamic module-tinted ambient bottom glow -->
         <Border x:Name="AmbientGlowLayer" IsHitTestVisible="False">
           <Border.Background>
@@ -232,10 +248,10 @@
         <Border IsHitTestVisible="False">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-              <GradientStop Offset="0.0" Color="#24FFFFFF" />
-              <GradientStop Offset="0.25" Color="#0AFFFFFF" />
+              <GradientStop Offset="0.0" Color="#10FFFFFF" />
+              <GradientStop Offset="0.25" Color="#04FFFFFF" />
               <GradientStop Offset="0.75" Color="#00FFFFFF" />
-              <GradientStop Offset="1.0" Color="#14FFFFFF" />
+              <GradientStop Offset="1.0" Color="#0AFFFFFF" />
             </LinearGradientBrush>
           </Border.Background>
         </Border>

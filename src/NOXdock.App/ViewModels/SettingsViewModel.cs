@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -8,6 +10,9 @@ namespace NOXdock.App.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
+    private static readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
+    private bool _persistenceEnabled;
+    private bool _isLoading;
     [ObservableProperty]
     public partial string ActiveSection { get; set; } = "Home";
 
@@ -246,4 +251,118 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     public void ResetShortcuts() => StatusBanner = "Keyboard shortcuts restored to defaults.";
+
+    public void LoadFromDisk()
+    {
+        _persistenceEnabled = true;
+        string path = GetSettingsFilePath();
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            _isLoading = true;
+            string json = File.ReadAllText(path);
+            var dto = JsonSerializer.Deserialize<PersistedSettingsDto>(json);
+            if (dto is null)
+            {
+                return;
+            }
+
+            SelectedLanguage = dto.SelectedLanguage ?? SelectedLanguage;
+            SpeedMode = dto.SpeedMode ?? SpeedMode;
+            PerformanceMode = dto.PerformanceMode ?? PerformanceMode;
+            GameModeEnabled = dto.GameModeEnabled;
+            AppAnimationsEnabled = dto.AppAnimationsEnabled;
+            ConfettiEnabled = dto.ConfettiEnabled;
+            OpenOnHover = dto.OpenOnHover;
+            ShowRobosEyes = dto.ShowRobosEyes;
+            ClockFormat = dto.ClockFormat ?? ClockFormat;
+            ShowWifiAndBluetooth = dto.ShowWifiAndBluetooth;
+            WeatherCity = dto.WeatherCity ?? string.Empty;
+            CalendarIcsUrl = dto.CalendarIcsUrl ?? string.Empty;
+            IsClaudeCodeEnabled = dto.IsClaudeCodeEnabled;
+            IsCodexEnabled = dto.IsCodexEnabled;
+            IsGoogleConnected = dto.IsGoogleConnected;
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+
+        if (_persistenceEnabled
+            && !_isLoading
+            && e.PropertyName is not nameof(ActiveSection) and not nameof(SearchQuery) and not nameof(StatusBanner))
+        {
+            SaveToDisk();
+        }
+    }
+
+    private void SaveToDisk()
+    {
+        try
+        {
+            string path = GetSettingsFilePath();
+            string? dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            var dto = new PersistedSettingsDto(
+                SelectedLanguage,
+                SpeedMode,
+                PerformanceMode,
+                GameModeEnabled,
+                AppAnimationsEnabled,
+                ConfettiEnabled,
+                OpenOnHover,
+                ShowRobosEyes,
+                ClockFormat,
+                ShowWifiAndBluetooth,
+                WeatherCity,
+                CalendarIcsUrl,
+                IsClaudeCodeEnabled,
+                IsCodexEnabled,
+                IsGoogleConnected);
+
+            File.WriteAllText(path, JsonSerializer.Serialize(dto, _jsonOptions));
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static string GetSettingsFilePath()
+    {
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(appData, "NOXdock", "settings.json");
+    }
+
+    private sealed record PersistedSettingsDto(
+        string? SelectedLanguage,
+        string? SpeedMode,
+        string? PerformanceMode,
+        bool GameModeEnabled,
+        bool AppAnimationsEnabled,
+        bool ConfettiEnabled,
+        bool OpenOnHover,
+        bool ShowRobosEyes,
+        string? ClockFormat,
+        bool ShowWifiAndBluetooth,
+        string? WeatherCity,
+        string? CalendarIcsUrl,
+        bool IsClaudeCodeEnabled,
+        bool IsCodexEnabled,
+        bool IsGoogleConnected);
 }

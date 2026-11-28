@@ -16,6 +16,7 @@ namespace NOXdock.App;
 public sealed partial class App : Application
 {
     private IHost? _host;
+    private MainWindowViewModel? _mainViewModel;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -27,8 +28,18 @@ public sealed partial class App : Application
             host.Start();
             _host = host;
 
-            desktop.MainWindow = host.Services.GetRequiredService<MainWindow>();
+            var settingsVm = host.Services.GetRequiredService<SettingsViewModel>();
+            settingsVm.LoadFromDisk();
+
+            _mainViewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+            var mainWindow = host.Services.GetRequiredService<MainWindow>();
+            desktop.MainWindow = mainWindow;
             desktop.Exit += (_, _) => DisposeHost();
+
+            if (desktop.Args?.Contains("--settings", StringComparer.OrdinalIgnoreCase) == true)
+            {
+                _mainViewModel.OpenSettingsCommand.Execute("Home");
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -44,6 +55,18 @@ public sealed partial class App : Application
         services.AddSingleton<MainWindow>();
         services.AddTransient<SettingsWindow>();
     }
+
+    private void OnTrayIconClicked(object? sender, EventArgs e)
+        => _mainViewModel?.OpenSettingsCommand.Execute("Home");
+
+    private void OnTrayOpenSettingsClicked(object? sender, EventArgs e)
+        => _mainViewModel?.OpenSettingsCommand.Execute("Home");
+
+    private void OnTrayToggleNotchClicked(object? sender, EventArgs e)
+        => _mainViewModel?.ToggleExpandedCommand.Execute(null);
+
+    private void OnTrayQuitClicked(object? sender, EventArgs e)
+        => _mainViewModel?.QuitAppCommand.Execute(null);
 
     private static IHost BuildHost()
     {

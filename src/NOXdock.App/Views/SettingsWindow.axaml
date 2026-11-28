@@ -4,6 +4,7 @@
         x:Class="NOXdock.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="NOXdock Settings"
+        Icon="avares://NOXdock.App/Assets/noxdock.ico"
         Width="980"
         Height="680"
         MinWidth="820"
@@ -58,11 +59,8 @@
         <!-- Brand Header -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4 4 4 16">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <Border Width="26" Height="26" CornerRadius="8" Background="#1A1A20">
-              <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Border Width="4" Height="4" CornerRadius="2" Background="#FFFFFF" />
-                <Border Width="4" Height="4" CornerRadius="2" Background="#FFFFFF" />
-              </StackPanel>
+            <Border Width="42" Height="34" CornerRadius="8" Background="#141418" Padding="2">
+              <Image Source="avares://NOXdock.App/Assets/noxdock-icon.png" Stretch="Uniform" />
             </Border>
             <StackPanel>
               <TextBlock Text="NOXdock" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
