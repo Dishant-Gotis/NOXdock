@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NOXdock.Core/NOXdock.Core.csproj" />
+    <Project Path="src/NOXdock.Infrastructure/NOXdock.Infrastructure.csproj" />
+    <Project Path="src/NOXdock.Platform.Windows/NOXdock.Platform.Windows.csproj" />
+    <Project Path="src/NOXdock.App/NOXdock.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NOXdock.Core.Tests/NOXdock.Core.Tests.csproj" />
+    <Project Path="tests/NOXdock.Infrastructure.Tests/NOXdock.Infrastructure.Tests.csproj" />
+    <Project Path="tests/NOXdock.Platform.Windows.Tests/NOXdock.Platform.Windows.Tests.csproj" />
+    <Project Path="tests/NOXdock.App.Tests/NOXdock.App.Tests.csproj" />
+  </Folder>
+</Solution>

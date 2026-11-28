@@ -1,0 +1,107 @@
+# =========================
+# Build outputs (.NET / C#)
+# =========================
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+arm64/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+artifacts/
+publish/
+packages/
+*.binlog
+*.nupkg
+*.snupkg
+*.appx
+*.msix
+*.msixbundle
+AppPackages/
+BundleArtifacts/
+!**/packages.lock.json
+
+# =========================
+# Test & coverage artifacts
+# =========================
+[Tt]est[Rr]esult*/
+[Rr]eports/
+BenchmarkDotNet.Artifacts/
+*.trx
+*.coverage
+*.coveragexml
+*.opencover.xml
+coverage*.xml
+coverage*.json
+coverage-report/
+
+# =========================
+# Generated tool / skill caches
+# =========================
+Generated Files/
+**/Generated Files/
+winmd-cache/
+
+# =========================
+# Visual Studio / IDEs
+# =========================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+.idea/
+*.DotSettings.user
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# =========================
+# Secrets, local state & logs
+# =========================
+.env
+.env.*
+*.pfx
+*.snk
+*.key
+*.pem
+appsettings.Local.json
+logs/
+*.log
+local-data/
+
+# =========================
+# Local agent reference docs, specs & visual assets (KEPT STRICTLY LOCAL)
+# =========================
+.agents/
+/NOXdock-project/
+/refrence/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+*AGENT*.md
+*PROMPT*.md
+docs/prompts/
+agent-docs/
+
+# =========================
+# OS & temporary files
+# =========================
+[Tt]humbs.db
+[Tt]humbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.tmp
+*.bak
+*.swp
+*~
