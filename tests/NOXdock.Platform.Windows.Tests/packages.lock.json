@@ -135,7 +135,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
-          "NOXdock.Core": "[0.1.0, )"
+          "NOXdock.Core": "[0.1.1, )"
         }
       },
       "Microsoft.Extensions.DependencyInjection": {

@@ -16,7 +16,7 @@ namespace NOXdock.Installer;
 public sealed partial class InstallerWindow : Window
 {
     private const string AppName = "NOXdock";
-    private const string AppVersion = "0.1.0";
+    private const string AppVersion = "0.1.1";
     private readonly bool _isUninstallMode;
     private bool _isComplete;
 

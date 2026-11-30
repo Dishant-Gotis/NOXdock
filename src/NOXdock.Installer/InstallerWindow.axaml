@@ -81,7 +81,7 @@
                 CornerRadius="8"
                 Padding="10 4"
                 VerticalAlignment="Top">
-          <TextBlock x:Name="HeaderBadgeText" Text="v0.1.0 Setup" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" />
+          <TextBlock x:Name="HeaderBadgeText" Text="v0.1.1 Setup" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" />
         </Border>
       </Grid>
     </Border>

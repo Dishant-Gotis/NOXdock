@@ -533,9 +533,9 @@
           "AvaloniaUI.DiagnosticsSupport": "[2.2.3, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.Hosting": "[10.0.15, )",
-          "NOXdock.Core": "[0.1.0, )",
-          "NOXdock.Infrastructure": "[0.1.0, )",
-          "NOXdock.Platform.Windows": "[0.1.0, )"
+          "NOXdock.Core": "[0.1.1, )",
+          "NOXdock.Infrastructure": "[0.1.1, )",
+          "NOXdock.Platform.Windows": "[0.1.1, )"
         }
       },
       "noxdock.core": {
@@ -547,14 +547,14 @@
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
           "Microsoft.Extensions.Hosting": "[10.0.15, )",
           "Microsoft.Extensions.Logging": "[10.0.15, )",
-          "NOXdock.Core": "[0.1.0, )"
+          "NOXdock.Core": "[0.1.1, )"
         }
       },
       "noxdock.platform.windows": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "[10.0.15, )",
-          "NOXdock.Core": "[0.1.0, )"
+          "NOXdock.Core": "[0.1.1, )"
         }
       },
       "Avalonia": {
