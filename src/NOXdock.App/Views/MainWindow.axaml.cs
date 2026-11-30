@@ -376,16 +376,8 @@ public sealed partial class MainWindow : Window
             && !_shrinkWindowTimer.IsEnabled
             && e.PropertyName is nameof(MainWindowViewModel.ShowNotchMedia) or nameof(MainWindowViewModel.IsTucked))
         {
-            if (ViewModel.IsTucked)
-            {
-                _shrinkWindowTimer.Stop();
-                _shrinkWindowTimer.Start();
-            }
-            else
-            {
-                _shrinkWindowTimer.Stop();
-                ApplyWindowBounds(isExpanded: false);
-            }
+            _shrinkWindowTimer.Stop();
+            ApplyWindowBounds(isExpanded: false);
         }
     }
 
@@ -434,6 +426,22 @@ public sealed partial class MainWindow : Window
         Height = targetHeight;
 
         CenterAtScreenTop(targetWidth);
+
+        nint hwnd = GetNativeHandle();
+        if (_clickThroughService is not null && hwnd != 0)
+        {
+            if (!isExpanded && ViewModel.IsTucked)
+            {
+                double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
+                int regionW = Math.Max(1, (int)Math.Round(targetWidth * scaling));
+                int regionH = Math.Max(1, (int)Math.Round(targetHeight * scaling));
+                _clickThroughService.SetWindowRegion(hwnd, regionW, regionH);
+            }
+            else
+            {
+                _clickThroughService.SetWindowRegion(hwnd, 0, 0);
+            }
+        }
     }
 
     public void CenterAtScreenTop(double targetWidthDip)

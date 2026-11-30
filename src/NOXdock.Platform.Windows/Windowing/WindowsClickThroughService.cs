@@ -12,6 +12,11 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
     private const int GwlExStyle = -20;
     private const nint WsExTransparent = 0x00000020;
     private const nint WsExToolWindow = 0x00000080;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpFrameChanged = 0x0020;
     private const uint GwHwndNext = 2;
     private const uint DwmwaCloaked = 14;
     private const int VkLbutton = 0x01;
@@ -32,6 +37,27 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
         if (targetStyle != currentStyle)
         {
             _ = SetWindowLongPtrW(windowHandle, GwlExStyle, targetStyle);
+            _ = SetWindowPos(windowHandle, 0, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
+        }
+    }
+
+    public void SetWindowRegion(nint windowHandle, int widthPx, int heightPx)
+    {
+        if (windowHandle == 0)
+        {
+            return;
+        }
+
+        if (widthPx <= 0 || heightPx <= 0)
+        {
+            _ = SetWindowRgn(windowHandle, 0, true);
+            return;
+        }
+
+        nint region = CreateRectRgn(0, 0, widthPx, heightPx);
+        if (region != 0 && SetWindowRgn(windowHandle, region, true) == 0)
+        {
+            _ = DeleteObject(region);
         }
     }
 
@@ -131,6 +157,20 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
 
     [LibraryImport("user32.dll")]
     private static partial nint SetWindowLongPtrW(nint hWnd, int nIndex, nint dwNewLong);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    [LibraryImport("user32.dll")]
+    private static partial int SetWindowRgn(nint hWnd, nint hRgn, [MarshalAs(UnmanagedType.Bool)] bool bRedraw);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial nint CreateRectRgn(int x1, int y1, int x2, int y2);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteObject(nint ho);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

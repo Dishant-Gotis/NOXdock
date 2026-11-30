@@ -6,6 +6,8 @@
         Title="NOXdock"
         Width="220"
         Height="36"
+        MinWidth="0"
+        MinHeight="0"
         WindowDecorations="None"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="0"

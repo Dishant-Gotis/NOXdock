@@ -7,6 +7,8 @@ public interface IWindowClickThroughService
 {
     void SetClickThrough(nint windowHandle, bool enabled);
 
+    void SetWindowRegion(nint windowHandle, int widthPx, int heightPx);
+
     bool TryGetCursorScreenPosition(out int x, out int y);
 
     bool IsPrimaryMouseButtonDown();
