@@ -507,8 +507,8 @@
                   <Border Background="#18FFFFFF" BorderBrush="#2DFFFFFF" BorderThickness="1" CornerRadius="12" Padding="12 10">
                     <Grid ColumnDefinitions="*,Auto">
                       <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="See right away what Claude Code is doing" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
-                        <TextBlock Text="Working, a question, done or an error: NOXdock shows it live." FontSize="11" Foreground="#A1A1AA" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusSubtitle}" FontSize="11" Foreground="#A1A1AA" />
                       </StackPanel>
                       <Button Grid.Column="1"
                               Content="Connect in NOXdock"
@@ -522,6 +522,27 @@
                               Padding="12 6"
                               VerticalAlignment="Center"
                               Cursor="Hand" />
+                    </Grid>
+                  </Border>
+
+                  <!-- Two-Way AI Agent Handshake: Inline Approve / Deny / Reply -->
+                  <Border IsVisible="{Binding HasPendingAgentApproval}"
+                          Background="#26F59E0B"
+                          BorderBrush="#55F59E0B"
+                          BorderThickness="1"
+                          CornerRadius="10"
+                          Padding="10 6">
+                    <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+                      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding PendingApprovalAgent}" FontSize="11" FontWeight="Bold" Foreground="#FCD34D" />
+                        <TextBlock Text="{Binding PendingApprovalSummary}" FontSize="11" Foreground="#FEF3C7" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                        <TextBox Grid.Column="0" Text="{Binding AgentApprovalReplyText}" PlaceholderText="Reply..." FontSize="11" Padding="6 3" MinHeight="24" />
+                        <Button Grid.Column="1" Classes="pill-btn" Content="Reply" Command="{Binding ReplyAgentRequestCommand}" Padding="8 3" FontSize="10" />
+                        <Button Grid.Column="2" Content="Approve" Command="{Binding ApproveAgentRequestCommand}" Background="#10B981" Foreground="#FFFFFF" CornerRadius="8" Padding="9 3" FontSize="10" FontWeight="SemiBold" />
+                        <Button Grid.Column="3" Content="Deny" Command="{Binding DenyAgentRequestCommand}" Background="#DC2626" Foreground="#FFFFFF" CornerRadius="8" Padding="9 3" FontSize="10" FontWeight="SemiBold" />
+                      </Grid>
                     </Grid>
                   </Border>
                 </StackPanel>

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NOXdock.Core.Calls;
+using NOXdock.Core.Developers;
 using NOXdock.Core.Media;
 using NOXdock.Core.Notifications;
 using NOXdock.Core.Shell;
@@ -25,6 +26,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IAudioMeterProvider? _audioMeterProvider;
     private readonly INotificationFeedProvider? _notificationProvider;
     private readonly ICallControlProvider? _callControlProvider;
+    private readonly IDeveloperActivityProvider? _developerActivityProvider;
     private readonly DispatcherTimer? _clockTimer;
     private readonly IslandShellCoordinator _shellCoordinator = new();
     private DateTimeOffset? _callStartedAt;
@@ -333,13 +335,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string CallSpeakerButtonLabel => IsCallSpeakerMuted ? "Undeafen" : "Deafen";
 
+    // Two-Way AI Agent Handshake (O-007)
+    [ObservableProperty]
+    public partial string ClaudeCodeStatusTitle { get; set; } = "See right away what Claude Code is doing";
+
+    [ObservableProperty]
+    public partial string ClaudeCodeStatusSubtitle { get; set; } = "Working, a question, done or an error: NOXdock shows it live.";
+
+    [ObservableProperty]
+    public partial bool HasPendingAgentApproval { get; set; }
+
+    [ObservableProperty]
+    public partial string PendingApprovalRequestId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string PendingApprovalAgent { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string PendingApprovalSummary { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AgentApprovalReplyText { get; set; } = string.Empty;
+
     public MainWindowViewModel(
         SettingsViewModel? settings = null,
         IMediaSessionProvider? mediaSessionProvider = null,
         IAudioMeterProvider? audioMeterProvider = null,
         TimeProvider? timeProvider = null,
         INotificationFeedProvider? notificationProvider = null,
-        ICallControlProvider? callControlProvider = null)
+        ICallControlProvider? callControlProvider = null,
+        IDeveloperActivityProvider? developerActivityProvider = null)
     {
         Settings = settings ?? new SettingsViewModel();
         _mediaSessionProvider = mediaSessionProvider;
@@ -347,6 +372,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _timeProvider = timeProvider ?? TimeProvider.System;
         _notificationProvider = notificationProvider;
         _callControlProvider = callControlProvider;
+        _developerActivityProvider = developerActivityProvider;
 
         Settings.PropertyChanged += (_, e) =>
         {
@@ -386,6 +412,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _callControlProvider.CallStateChanged += OnCallStateChanged;
             _callControlProvider.StartMonitoring();
+        }
+
+        if (_developerActivityProvider is not null)
+        {
+            _developerActivityProvider.SessionUpdated += OnDeveloperSessionUpdated;
+            _developerActivityProvider.ApprovalRequested += OnDeveloperApprovalRequested;
+            _ = _developerActivityProvider.StartAsync();
         }
 
         if (Dispatcher.UIThread is not null)
@@ -1126,6 +1159,71 @@ public sealed partial class MainWindowViewModel : ObservableObject
             int elapsed = Math.Max(0, (int)(_timeProvider.GetLocalNow() - started).TotalSeconds);
             CallDurationText = FormatMinSec(elapsed);
         }
+    }
+
+    [RelayCommand]
+    public async Task ApproveAgentRequestAsync() => await RespondToAgentAsync("allow", null);
+
+    [RelayCommand]
+    public async Task DenyAgentRequestAsync() => await RespondToAgentAsync("deny", null);
+
+    [RelayCommand]
+    public async Task ReplyAgentRequestAsync()
+    {
+        string reply = AgentApprovalReplyText.Trim();
+        AgentApprovalReplyText = string.Empty;
+        await RespondToAgentAsync("allow", reply);
+    }
+
+    private async Task RespondToAgentAsync(string decision, string? replyText)
+    {
+        string reqId = PendingApprovalRequestId;
+        HasPendingAgentApproval = false;
+        PendingApprovalRequestId = string.Empty;
+
+        if (_developerActivityProvider is not null && !string.IsNullOrWhiteSpace(reqId))
+        {
+            await _developerActivityProvider.RespondToApprovalAsync(reqId, decision, replyText);
+        }
+    }
+
+    private void OnDeveloperSessionUpdated(DeveloperAgentSession session)
+    {
+        void Apply()
+        {
+            ClaudeCodeStatusTitle = $"{session.AgentName}: {session.Status}";
+            ClaudeCodeStatusSubtitle = session.CurrentTask;
+        }
+
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(Apply);
+            return;
+        }
+
+        Apply();
+    }
+
+    private void OnDeveloperApprovalRequested(DeveloperApprovalRequest req)
+    {
+        void Apply()
+        {
+            PendingApprovalRequestId = req.RequestId;
+            PendingApprovalAgent = req.AgentName;
+            PendingApprovalSummary = req.Summary;
+            HasPendingAgentApproval = true;
+            LatestNotificationBanner = $"{req.AgentName}: {req.Summary}";
+            _peekExpiresAt = _timeProvider.GetLocalNow().AddSeconds(10);
+            IsNotificationPeekVisible = true;
+        }
+
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(Apply);
+            return;
+        }
+
+        Apply();
     }
 
     [RelayCommand]

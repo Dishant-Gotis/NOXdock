@@ -1,3 +1,4 @@
+using NOXdock.Infrastructure.Developers;
 using NOXdock.Infrastructure.Logging;
 using NOXdock.Infrastructure.Persistence;
 using NOXdock.Infrastructure.Updates;
@@ -70,5 +71,29 @@ public sealed class PersistenceAndLoggingTests
         Assert.True(result.UpdateAvailable);
         Assert.Equal("NOXdock(v0.1.3)-setup.exe", result.AssetName);
         Assert.Contains("v0.1.3", result.DownloadUrl, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NamedPipeDeveloperBridge_HandlesTwoWayApprovalAndAskFallbackAsync()
+    {
+        // Fail-safe "ask" when no server is listening
+        var ct = TestContext.Current.CancellationToken;
+        var fallback = await NamedPipeDeveloperBridge.SendBridgeRequestAsync(
+            $"NOXdock_Test_Missing_{Guid.NewGuid():N}",
+            "approval",
+            "Claude Code",
+            "Run test",
+            cancellationToken: ct);
+        Assert.Equal("ask", fallback.Decision);
+
+        // Live two-way handshake over current-user Named Pipe
+        string pipeName = $"NOXdock_Test_Bridge_{Guid.NewGuid():N}";
+        using var bridge = new NamedPipeDeveloperBridge(pipeName);
+        bridge.ApprovalRequested += req => _ = bridge.RespondToApprovalAsync(req.RequestId, "allow", "Looks good");
+        await bridge.StartAsync(ct);
+
+        var decision = await NamedPipeDeveloperBridge.SendBridgeRequestAsync(pipeName, "approval", "Claude Code", "Apply patch", cancellationToken: ct);
+        Assert.Equal("allow", decision.Decision);
+        Assert.Equal("Looks good", decision.ReplyText);
     }
 }
