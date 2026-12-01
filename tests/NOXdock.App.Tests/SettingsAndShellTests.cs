@@ -78,5 +78,9 @@ public sealed class SettingsAndShellTests
         vm.ApplyIncomingNotification(alert);
         Assert.True(vm.IsNotificationPeekVisible);
         Assert.Contains("WhatsApp", vm.LatestNotificationBanner, StringComparison.Ordinal);
+
+        vm.UpdateEyeTracking(1.0, -1.0);
+        Assert.True(vm.EyeOffsetX > 0);
+        Assert.True(vm.EyeOffsetY < 0);
     }
 }

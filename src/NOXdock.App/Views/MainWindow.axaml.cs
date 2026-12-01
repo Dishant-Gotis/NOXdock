@@ -158,6 +158,11 @@ public sealed partial class MainWindow : Window
             : 0;
         int screenTopY = screen.WorkingArea.Y + floatingOffsetPx;
 
+        // Update Robo's eyes to follow the cursor smoothly.
+        double normX = (cx - screenCenterX) / Math.Max(1.0, screen.WorkingArea.Width * 0.35);
+        double normY = (cy - (screenTopY + (18.0 * scaling))) / Math.Max(1.0, screen.WorkingArea.Height * 0.35);
+        ViewModel.UpdateEyeTracking(normX, normY);
+
         // When expanded & unpinned, reliably collapse if cursor leaves the expanded island bounds.
         if (ViewModel.IsExpanded)
         {

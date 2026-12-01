@@ -357,6 +357,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string AgentApprovalReplyText { get; set; } = string.Empty;
 
+    // Cursor-tracking Robo Eyes
+    [ObservableProperty]
+    public partial double EyeOffsetX { get; set; }
+
+    [ObservableProperty]
+    public partial double EyeOffsetY { get; set; }
+
     public MainWindowViewModel(
         SettingsViewModel? settings = null,
         IMediaSessionProvider? mediaSessionProvider = null,
@@ -1224,6 +1231,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         Apply();
+    }
+
+    public void UpdateEyeTracking(double normalizedX, double normalizedY)
+    {
+        double targetX = Math.Clamp(normalizedX, -1.0, 1.0) * 5.0;
+        double targetY = Math.Clamp(normalizedY, -1.0, 1.0) * 2.5;
+        EyeOffsetX = (EyeOffsetX * 0.65) + (targetX * 0.35);
+        EyeOffsetY = (EyeOffsetY * 0.65) + (targetY * 0.35);
     }
 
     [RelayCommand]

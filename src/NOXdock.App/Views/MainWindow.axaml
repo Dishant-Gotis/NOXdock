@@ -1361,6 +1361,9 @@
                 Cursor="Hand"
                 ToolTip.Tip="Pin / Unpin Island">
           <StackPanel Orientation="Horizontal" Spacing="6">
+            <StackPanel.RenderTransform>
+              <TranslateTransform X="{Binding EyeOffsetX}" Y="{Binding EyeOffsetY}" />
+            </StackPanel.RenderTransform>
             <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
             <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
           </StackPanel>
