@@ -118,4 +118,31 @@ public sealed class PersistenceAndLoggingTests
             }
         }
     }
+
+    [Fact]
+    public void ClaudeSessionTranscriptWatcher_ParsesThinkingAndAskUserQuestionOptions()
+    {
+        Core.Developers.DeveloperAgentSession? lastSession = null;
+        Core.Developers.DeveloperApprovalRequest? lastQuestion = null;
+
+        using var watcher = new ClaudeSessionTranscriptWatcher(
+            s => lastSession = s,
+            q => lastQuestion = q,
+            Path.Combine(Path.GetTempPath(), $"noxdock-none-{Guid.NewGuid():N}"));
+
+        watcher.ProcessTranscriptLine(/*lang=json,strict*/ """
+            {"type":"assistant","message":{"usage":{"output_tokens":483},"content":[{"type":"thinking","thinking":"Inspecting project structure"}]}}
+            """);
+
+        Assert.NotNull(lastSession);
+        Assert.Contains("483 tokens", lastSession.Status, StringComparison.Ordinal);
+
+        watcher.ProcessTranscriptLine(/*lang=json,strict*/ """
+            {"type":"assistant","message":{"content":[{"type":"tool_use","id":"q1","name":"AskUserQuestion","input":{"questions":[{"question":"Which would you like to do next?","options":[{"label":"Build something new"},{"label":"Help with an existing task"}]}]}}]}}
+            """);
+
+        Assert.NotNull(lastQuestion);
+        Assert.Equal("Which would you like to do next?", lastQuestion.Summary);
+        Assert.Equal(2, lastQuestion.Options!.Count);
+    }
 }

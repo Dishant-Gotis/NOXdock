@@ -167,7 +167,7 @@ public sealed partial class MainWindow : Window
         if (ViewModel.IsExpanded)
         {
             _hoverDwellMs = 0;
-            if (ViewModel.IsPinned || ViewModel.IsQuickMenuOpen)
+            if (ViewModel.IsPinned || ViewModel.IsQuickMenuOpen || ViewModel.HasPendingAgentApproval)
             {
                 _outsideDwellMs = 0;
                 return;

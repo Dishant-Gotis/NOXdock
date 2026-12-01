@@ -46,6 +46,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSuspended))]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial IslandShellState ShellState { get; set; } = IslandShellState.Collapsed;
 
@@ -56,12 +58,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsCursorNearNotch { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsHoveringNotch { get; set; }
@@ -73,6 +78,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial bool HasActiveMedia { get; set; }
 
     public bool ShowNotchMedia => !IsExpanded && !IsTucked && !IsInCall && !IsNotificationPeekVisible && HasActiveMedia;
+
+    public bool ShowNotchPeek => !IsExpanded && !IsTucked && IsNotificationPeekVisible;
 
     public bool ShowNotchCall => !IsExpanded && !IsTucked && IsInCall;
 
@@ -304,6 +311,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsNotificationPeekVisible { get; set; }
 
@@ -354,8 +362,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string PendingApprovalSummary { get; set; } = string.Empty;
 
+    public ObservableCollection<string> PendingApprovalOptions { get; } = [];
+
     [ObservableProperty]
-    public partial string AgentApprovalReplyText { get; set; } = string.Empty;
+    public partial bool HasPendingApprovalOptions { get; set; }
 
     // Cursor-tracking Robo Eyes
     [ObservableProperty]
@@ -1208,17 +1218,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public async Task DenyAgentRequestAsync() => await RespondToAgentAsync("deny", null);
 
     [RelayCommand]
-    public async Task ReplyAgentRequestAsync()
-    {
-        string reply = AgentApprovalReplyText.Trim();
-        AgentApprovalReplyText = string.Empty;
-        await RespondToAgentAsync("allow", reply);
-    }
+    public async Task SelectAgentOptionAsync(string? option) => await RespondToAgentAsync("allow", option);
 
     private async Task RespondToAgentAsync(string decision, string? replyText)
     {
         string reqId = PendingApprovalRequestId;
         HasPendingAgentApproval = false;
+        HasPendingApprovalOptions = false;
+        PendingApprovalOptions.Clear();
         PendingApprovalRequestId = string.Empty;
 
         if (_developerActivityProvider is not null && !string.IsNullOrWhiteSpace(reqId))
@@ -1231,7 +1238,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         void Apply()
         {
-            ClaudeCodeStatusTitle = $"{session.AgentName}: {session.Status}";
+            ClaudeCodeStatusTitle = $"{session.AgentName} · {session.Status}";
             ClaudeCodeStatusSubtitle = session.CurrentTask;
         }
 
@@ -1251,10 +1258,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PendingApprovalRequestId = req.RequestId;
             PendingApprovalAgent = req.AgentName;
             PendingApprovalSummary = req.Summary;
+            PendingApprovalOptions.Clear();
+            if (req.Options is { Count: > 0 })
+            {
+                foreach (string opt in req.Options.Take(4))
+                {
+                    PendingApprovalOptions.Add(opt);
+                }
+            }
+
+            HasPendingApprovalOptions = PendingApprovalOptions.Count > 0;
             HasPendingAgentApproval = true;
             LatestNotificationBanner = $"{req.AgentName}: {req.Summary}";
             _peekExpiresAt = _timeProvider.GetLocalNow().AddSeconds(10);
             IsNotificationPeekVisible = true;
+
+            // Auto-pop open directly to the Claude module so the user immediately sees the question/options.
+            SelectModule("claude");
         }
 
         if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())

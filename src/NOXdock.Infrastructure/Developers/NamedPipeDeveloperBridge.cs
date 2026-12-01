@@ -20,6 +20,7 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
     private readonly string _pipeName;
     private readonly ConcurrentDictionary<string, DeveloperAgentSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<DeveloperApprovalDecision>> _pendingTcs = new(StringComparer.Ordinal);
+    private ClaudeSessionTranscriptWatcher? _transcriptWatcher;
     private CancellationTokenSource? _cts;
     private bool _disposed;
 
@@ -46,6 +47,19 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
 
         _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var ct = _cts.Token;
+
+        _transcriptWatcher = new ClaudeSessionTranscriptWatcher(
+            session =>
+            {
+                _sessions[session.SessionId] = session;
+                SessionUpdated?.Invoke(session);
+            },
+            req =>
+            {
+                PendingApproval = req;
+                ApprovalRequested?.Invoke(req);
+            });
+        _transcriptWatcher.Start();
 
         _ = Task.Run(() => AcceptLoopAsync(ct), ct);
         return Task.CompletedTask;
@@ -74,6 +88,8 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
         }
 
         _disposed = true;
+        _transcriptWatcher?.Dispose();
+        _transcriptWatcher = null;
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
@@ -156,7 +172,8 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
                         msg.AgentName ?? "AI Agent",
                         msg.Summary ?? "Approval requested",
                         msg.ActionDetail ?? string.Empty,
-                        DateTimeOffset.Now);
+                        DateTimeOffset.Now,
+                        msg.Options);
 
                     var tcs = new TaskCompletionSource<DeveloperApprovalDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _pendingTcs[reqId] = tcs;
@@ -194,6 +211,8 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
         string agentName,
         string summary,
         string? actionDetail = null,
+        IReadOnlyList<string>? options = null,
+        string status = "Active",
         CancellationToken cancellationToken = default)
     {
         string userSuffix = Environment.UserName.Replace(' ', '_');
@@ -208,7 +227,7 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
             using var reader = new StreamReader(client, _utf8NoBom, leaveOpen: true);
             await using var writer = new StreamWriter(client, _utf8NoBom, leaveOpen: true) { AutoFlush = true };
 
-            var payload = new BridgeMessage(kind, reqId, reqId, agentName, "Active", summary, actionDetail);
+            var payload = new BridgeMessage(kind, reqId, reqId, agentName, status, summary, actionDetail, options);
             await writer.WriteLineAsync(JsonSerializer.Serialize(payload, _jsonOptions)).ConfigureAwait(false);
 
             using var readCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -234,15 +253,100 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
     public static async Task<int> RunHookModeAsync()
     {
         string stdin = await Console.In.ReadToEndAsync().ConfigureAwait(false);
-        string summary = string.IsNullOrWhiteSpace(stdin) ? "Tool approval requested" : stdin.Trim();
-        if (summary.Length > 240)
+        var (kind, eventName, status, summary, options) = ParseClaudeHookStdin(stdin);
+
+        var decision = await SendBridgeRequestAsync(null, kind, "Claude Code", summary, status, options, status).ConfigureAwait(false);
+        if (string.Equals(eventName, "PreToolUse", StringComparison.OrdinalIgnoreCase))
         {
-            summary = summary[..240];
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                hookSpecificOutput = new
+                {
+                    hookEventName = "PreToolUse",
+                    permissionDecision = decision.Decision is "allow" or "deny" ? decision.Decision : "ask",
+                    permissionDecisionReason = decision.ReplyText ?? string.Empty
+                }
+            }, _jsonOptions));
+        }
+        else
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { decision = decision.Decision, reply = decision.ReplyText }, _jsonOptions));
         }
 
-        var decision = await SendBridgeRequestAsync(null, "approval", "Hook Agent", summary).ConfigureAwait(false);
-        Console.WriteLine(JsonSerializer.Serialize(new { decision = decision.Decision, reply = decision.ReplyText }, _jsonOptions));
         return 0;
+    }
+
+    private static (string Kind, string EventName, string Status, string Summary, IReadOnlyList<string>? Options) ParseClaudeHookStdin(string stdin)
+    {
+        if (string.IsNullOrWhiteSpace(stdin))
+        {
+            return ("approval", "PreToolUse", "Waiting", "Tool approval requested", null);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(stdin);
+            var root = doc.RootElement;
+            string eventName = root.TryGetProperty("hook_event_name", out var ev) ? ev.GetString() ?? "PreToolUse" : "PreToolUse";
+            string? toolName = root.TryGetProperty("tool_name", out var tn) ? tn.GetString() : null;
+
+            if (eventName is "UserPromptSubmit" or "PostToolUse" or "Stop")
+            {
+                string statusText = eventName switch
+                {
+                    "UserPromptSubmit" => "Thinking...",
+                    "PostToolUse" => string.IsNullOrWhiteSpace(toolName) ? "Working..." : $"Finished {toolName}",
+                    "Stop" => "Finished turn",
+                    _ => "Active"
+                };
+                string detail = eventName == "UserPromptSubmit" && root.TryGetProperty("prompt", out var pr)
+                    ? Truncate(pr.GetString() ?? "Processing prompt...")
+                    : $"Claude Code: {statusText}";
+                return ("status", eventName, statusText, detail, null);
+            }
+
+            if (string.Equals(toolName, "AskUserQuestion", StringComparison.OrdinalIgnoreCase)
+                && root.TryGetProperty("tool_input", out var input)
+                && input.TryGetProperty("questions", out var qs)
+                && qs.ValueKind == JsonValueKind.Array
+                && qs.GetArrayLength() > 0)
+            {
+                var first = qs[0];
+                string qText = first.TryGetProperty("question", out var qEl) ? qEl.GetString() ?? "Choose an option" : "Choose an option";
+                List<string> opts = [];
+                if (first.TryGetProperty("options", out var oEl) && oEl.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var opt in oEl.EnumerateArray())
+                    {
+                        string? label = opt.TryGetProperty("label", out var lEl) ? lEl.GetString() : null;
+                        if (!string.IsNullOrWhiteSpace(label))
+                        {
+                            opts.Add(label);
+                        }
+                    }
+                }
+
+                return ("approval", eventName, "Question", qText, opts.Count > 0 ? opts : null);
+            }
+
+            if (root.TryGetProperty("message", out var msgEl) && !string.IsNullOrWhiteSpace(msgEl.GetString()))
+            {
+                return ("approval", eventName, "Attention", Truncate(msgEl.GetString()!), null);
+            }
+
+            string summary = string.IsNullOrWhiteSpace(toolName) ? "Tool approval requested" : $"Allow {toolName}?";
+            return ("approval", eventName, "Waiting", summary, null);
+        }
+        catch (Exception)
+        {
+            return ("approval", "PreToolUse", "Waiting", Truncate(stdin.Trim()), null);
+        }
+    }
+
+    private static string Truncate(string text)
+    {
+        string clean = text.ReplaceLineEndings(" ").Trim();
+        return clean.Length > 180 ? clean[..180] + "..." : clean;
     }
 
     public static async Task<int> RunMcpStdioModeAsync()
@@ -321,5 +425,6 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
         string? AgentName,
         string? Status,
         string? Summary,
-        string? ActionDetail);
+        string? ActionDetail,
+        IReadOnlyList<string>? Options = null);
 }

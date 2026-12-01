@@ -55,6 +55,8 @@ public static class AgentHookInstaller
             root["hooks"] = hooks;
 
             EnsureHookEvent(hooks, "PreToolUse", hookCommand);
+            EnsureHookEvent(hooks, "PostToolUse", hookCommand);
+            EnsureHookEvent(hooks, "UserPromptSubmit", hookCommand);
             EnsureHookEvent(hooks, "Notification", hookCommand);
             EnsureHookEvent(hooks, "Stop", hookCommand);
 
@@ -85,7 +87,7 @@ public static class AgentHookInstaller
                 return;
             }
 
-            foreach (string eventName in new[] { "PreToolUse", "Notification", "Stop" })
+            foreach (string eventName in new[] { "PreToolUse", "PostToolUse", "UserPromptSubmit", "Notification", "Stop" })
             {
                 if (hooks[eventName] is not JsonArray arr)
                 {
