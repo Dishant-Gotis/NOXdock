@@ -50,11 +50,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path "src\NOXdock.Installer\Payload" | Out-Null
           Compress-Archive -Path "$stageDir\*" -DestinationPath "src\NOXdock.Installer\Payload\NOXdockPayload.zip" -CompressionLevel Optimal
 
-      - name: Publish NOXdock-setup.exe
+      - name: Publish NOXdock(vX.Y.Z)-setup.exe
         shell: pwsh
         run: |
+          $tag = $env:RELEASE_TAG
           New-Item -ItemType Directory -Force -Path "release" | Out-Null
           dotnet publish src\NOXdock.Installer\NOXdock.Installer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:RestoreLockedMode=false -o "release"
+          Move-Item -Force "release\NOXdock-setup.exe" "release\NOXdock($tag)-setup.exe"
           Remove-Item "release\*.pdb","release\*.xml" -Force -ErrorAction SilentlyContinue
 
       - name: Create GitHub Release & upload installer
@@ -63,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = $env:RELEASE_TAG
-          gh release create "$tag" "release\NOXdock-setup.exe" `
+          gh release create "$tag" "release\NOXdock($tag)-setup.exe" `
             --title "NOXdock $tag" `
-            --notes "### NOXdock $tag (Windows x64)`n`nDownload **NOXdock-setup.exe** below to install the NOXdock Dynamic Island notch and Settings control app.`n`n- Self-contained Windows 10/11 (x64) installer`n- Includes Desktop & Start Menu shortcuts, System Tray icon, and full Uninstall wizard (keep settings or delete all)" `
+            --notes "### NOXdock $tag (Windows x64)`n`nDownload **NOXdock($tag)-setup.exe** below to install the NOXdock Dynamic Island notch and Settings control app.`n`n- Self-contained Windows 10/11 (x64) installer`n- Includes Desktop & Start Menu shortcuts, System Tray icon, and full Uninstall wizard (keep settings or delete all)" `
             --latest

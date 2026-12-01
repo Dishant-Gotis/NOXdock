@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Product>NOXdock</Product>
     <Company>NOXdock</Company>
-    <VersionPrefix>0.1.1</VersionPrefix>
+    <VersionPrefix>0.1.2</VersionPrefix>
 
     <LangVersion>14</LangVersion>
     <Nullable>enable</Nullable>

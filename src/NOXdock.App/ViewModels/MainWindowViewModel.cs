@@ -6,7 +6,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NOXdock.Core.Calls;
 using NOXdock.Core.Media;
+using NOXdock.Core.Notifications;
 using NOXdock.Core.Shell;
 using NOXdock.Infrastructure.Persistence;
 
@@ -21,8 +23,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly TimeProvider _timeProvider;
     private readonly IMediaSessionProvider? _mediaSessionProvider;
     private readonly IAudioMeterProvider? _audioMeterProvider;
+    private readonly INotificationFeedProvider? _notificationProvider;
+    private readonly ICallControlProvider? _callControlProvider;
     private readonly DispatcherTimer? _clockTimer;
     private readonly IslandShellCoordinator _shellCoordinator = new();
+    private DateTimeOffset? _callStartedAt;
+    private DateTimeOffset _peekExpiresAt;
     private byte[]? _lastThumbnailBytes;
 
     public SettingsViewModel Settings { get; }
@@ -54,6 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsHoveringNotch { get; set; }
 
@@ -63,9 +70,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     public partial bool HasActiveMedia { get; set; }
 
-    public bool ShowNotchMedia => !IsExpanded && !IsTucked && HasActiveMedia;
+    public bool ShowNotchMedia => !IsExpanded && !IsTucked && !IsInCall && !IsNotificationPeekVisible && HasActiveMedia;
 
-    public bool ShowTwinDots => Settings.ShowRobosEyes && !IsTucked;
+    public bool ShowNotchCall => !IsExpanded && !IsTucked && IsInCall;
+
+    public bool ShowTwinDots => Settings.ShowRobosEyes && !IsTucked && !IsInCall && !IsNotificationPeekVisible;
 
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
@@ -85,6 +94,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsNoteActive))]
     [NotifyPropertyChangedFor(nameof(IsAgendaActive))]
     [NotifyPropertyChangedFor(nameof(IsMailActive))]
+    [NotifyPropertyChangedFor(nameof(IsAlertsActive))]
     [NotifyPropertyChangedFor(nameof(IsAppsActive))]
     [NotifyPropertyChangedFor(nameof(AmbientGlowColor))]
     public partial string ActiveModuleId { get; set; } = "home";
@@ -100,6 +110,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool IsNoteActive => ActiveModuleId == "note";
     public bool IsAgendaActive => ActiveModuleId == "agenda";
     public bool IsMailActive => ActiveModuleId == "mail";
+    public bool IsAlertsActive => ActiveModuleId == "alerts";
     public bool IsAppsActive => ActiveModuleId == "apps";
 
     public Color AmbientGlowColor => ActiveModuleId switch
@@ -277,16 +288,65 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string ChatReplyText { get; set; } = "Ask Robo anything or connect Claude Code or Codex in Settings.";
 
+    // Notification Alerts
+    public ObservableCollection<NotificationAlertItem> Notifications { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasNotifications { get; set; }
+
+    [ObservableProperty]
+    public partial int UnreadNotificationCount { get; set; }
+
+    [ObservableProperty]
+    public partial string LatestNotificationBanner { get; set; } = "No new Windows notifications";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
+    public partial bool IsNotificationPeekVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string NotificationAccessLabel { get; set; } = "Enable Windows notification access";
+
+    // Call Control (WhatsApp, Discord, Teams, Zoom, browser calls)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
+    public partial bool IsInCall { get; set; }
+
+    [ObservableProperty]
+    public partial string CallAppName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CallMicButtonLabel))]
+    public partial bool IsCallMicMuted { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CallSpeakerButtonLabel))]
+    public partial bool IsCallSpeakerMuted { get; set; }
+
+    [ObservableProperty]
+    public partial string CallDurationText { get; set; } = "00:00";
+
+    public string CallMicButtonLabel => IsCallMicMuted ? "Unmute" : "Mute";
+
+    public string CallSpeakerButtonLabel => IsCallSpeakerMuted ? "Undeafen" : "Deafen";
+
     public MainWindowViewModel(
         SettingsViewModel? settings = null,
         IMediaSessionProvider? mediaSessionProvider = null,
         IAudioMeterProvider? audioMeterProvider = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        INotificationFeedProvider? notificationProvider = null,
+        ICallControlProvider? callControlProvider = null)
     {
         Settings = settings ?? new SettingsViewModel();
         _mediaSessionProvider = mediaSessionProvider;
         _audioMeterProvider = audioMeterProvider;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _notificationProvider = notificationProvider;
+        _callControlProvider = callControlProvider;
 
         Settings.PropertyChanged += (_, e) =>
         {
@@ -313,6 +373,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _audioMeterProvider.LevelsChanged += OnAudioLevelsChanged;
             _audioMeterProvider.StartSampling();
+        }
+
+        if (_notificationProvider is not null)
+        {
+            _notificationProvider.NotificationReceived += OnNotificationReceived;
+            _notificationProvider.NotificationsChanged += OnNotificationsChanged;
+            _ = RequestNotificationAccessAsync();
+        }
+
+        if (_callControlProvider is not null)
+        {
+            _callControlProvider.CallStateChanged += OnCallStateChanged;
+            _callControlProvider.StartMonitoring();
         }
 
         if (Dispatcher.UIThread is not null)
@@ -474,6 +547,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CurrentTimelineOffset = hoursFromEight / 12.0 * 560.0;
 
         UpdateFocusDoneAt();
+
+        if (IsInCall && _callStartedAt is { } started)
+        {
+            int elapsed = Math.Max(0, (int)(now - started).TotalSeconds);
+            CallDurationText = FormatMinSec(elapsed);
+        }
+
+        if (IsNotificationPeekVisible && now >= _peekExpiresAt)
+        {
+            IsNotificationPeekVisible = false;
+        }
     }
 
     [RelayCommand]
@@ -848,6 +932,192 @@ public sealed partial class MainWindowViewModel : ObservableObject
         string prompt = ChatPromptText.Trim();
         ChatPromptText = string.Empty;
         ChatReplyText = $"Robo: Ready to help with \"{prompt}\". Connect Claude Code or Codex in Settings for live agent sessions.";
+    }
+
+    // Notification Alerts & Call Control Commands
+    [RelayCommand]
+    public async Task RequestNotificationAccessAsync()
+    {
+        if (_notificationProvider is null)
+        {
+            return;
+        }
+
+        var status = await _notificationProvider.RequestAccessAndStartAsync();
+        NotificationAccessLabel = status switch
+        {
+            NotificationAccessStatus.Allowed => "Live Windows notifications active",
+            NotificationAccessStatus.Denied => "Notification permission denied in Windows Settings",
+            NotificationAccessStatus.Unsupported => "Notification listener unavailable",
+            NotificationAccessStatus.Unknown => throw new NotImplementedException(),
+            _ => "Enable Windows notification access"
+        };
+        RefreshNotificationList();
+    }
+
+    [RelayCommand]
+    public async Task DismissNotificationAsync(NotificationAlertItem? item)
+    {
+        if (item is not null && _notificationProvider is not null)
+        {
+            await _notificationProvider.DismissNotificationAsync(item.Id);
+        }
+        else if (item is not null)
+        {
+            Notifications.Remove(item);
+            HasNotifications = Notifications.Count > 0;
+            UnreadNotificationCount = Notifications.Count;
+        }
+    }
+
+    [RelayCommand]
+    public async Task ClearAllNotificationsAsync()
+    {
+        if (_notificationProvider is not null)
+        {
+            await _notificationProvider.ClearAllAsync();
+        }
+        else
+        {
+            Notifications.Clear();
+            HasNotifications = false;
+            UnreadNotificationCount = 0;
+        }
+    }
+
+    [RelayCommand]
+    public async Task ToggleCallMicAsync()
+    {
+        if (_callControlProvider is not null)
+        {
+            await _callControlProvider.ToggleMicMuteAsync();
+        }
+        else
+        {
+            IsCallMicMuted = !IsCallMicMuted;
+        }
+    }
+
+    [RelayCommand]
+    public async Task ToggleCallSpeakerAsync()
+    {
+        if (_callControlProvider is not null)
+        {
+            await _callControlProvider.ToggleSpeakerMuteAsync();
+        }
+        else
+        {
+            IsCallSpeakerMuted = !IsCallSpeakerMuted;
+        }
+    }
+
+    [RelayCommand]
+    public async Task FocusCallWindowAsync()
+    {
+        if (_callControlProvider is not null)
+        {
+            await _callControlProvider.FocusCallWindowAsync();
+        }
+    }
+
+    [RelayCommand]
+    public async Task EndCallAsync()
+    {
+        if (_callControlProvider is not null)
+        {
+            await _callControlProvider.EndCallAsync();
+        }
+        else
+        {
+            ApplyCallSnapshot(CallSessionSnapshot.None);
+        }
+    }
+
+    private void OnNotificationReceived(NotificationAlertItem item)
+    {
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ApplyIncomingNotification(item));
+            return;
+        }
+
+        ApplyIncomingNotification(item);
+    }
+
+    private void OnNotificationsChanged()
+    {
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(RefreshNotificationList);
+            return;
+        }
+
+        RefreshNotificationList();
+    }
+
+    public void ApplyIncomingNotification(NotificationAlertItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        LatestNotificationBanner = $"{item.AppName} · {item.Title}";
+        _peekExpiresAt = _timeProvider.GetLocalNow().AddSeconds(4.5);
+        IsNotificationPeekVisible = true;
+        RefreshNotificationList();
+    }
+
+    private void RefreshNotificationList()
+    {
+        if (_notificationProvider is null)
+        {
+            return;
+        }
+
+        Notifications.Clear();
+        foreach (var n in _notificationProvider.CurrentNotifications)
+        {
+            Notifications.Add(n);
+        }
+
+        HasNotifications = Notifications.Count > 0;
+        UnreadNotificationCount = Notifications.Count;
+        if (Notifications.Count > 0 && !IsNotificationPeekVisible)
+        {
+            LatestNotificationBanner = $"{Notifications[0].AppName} · {Notifications[0].Title}";
+        }
+        else if (Notifications.Count == 0)
+        {
+            LatestNotificationBanner = "No new Windows notifications";
+        }
+    }
+
+    private void OnCallStateChanged(CallSessionSnapshot snapshot)
+    {
+        if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ApplyCallSnapshot(snapshot));
+            return;
+        }
+
+        ApplyCallSnapshot(snapshot);
+    }
+
+    public void ApplyCallSnapshot(CallSessionSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        IsInCall = snapshot.IsInCall;
+        CallAppName = snapshot.AppName;
+        IsCallMicMuted = snapshot.IsMicMuted;
+        IsCallSpeakerMuted = snapshot.IsSpeakerMuted;
+        _callStartedAt = snapshot.StartedAt;
+
+        if (!snapshot.IsInCall)
+        {
+            CallDurationText = "00:00";
+        }
+        else if (snapshot.StartedAt is { } started)
+        {
+            int elapsed = Math.Max(0, (int)(_timeProvider.GetLocalNow() - started).TotalSeconds);
+            CallDurationText = FormatMinSec(elapsed);
+        }
     }
 
     [RelayCommand]

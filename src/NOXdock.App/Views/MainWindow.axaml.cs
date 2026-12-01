@@ -43,6 +43,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _hoverPollTimer;
     private readonly DispatcherTimer _fullscreenPollTimer;
     private int _hoverDwellMs;
+    private int _outsideDwellMs;
     private SettingsWindow? _settingsWindow;
 
     public MainWindowViewModel ViewModel => (MainWindowViewModel)DataContext!;
@@ -135,9 +136,10 @@ public sealed partial class MainWindow : Window
 
     private void OnHoverPollTick(object? sender, EventArgs e)
     {
-        if (ViewModel.IsExpanded || !ViewModel.Settings.OpenOnHover || _clickThroughService is null)
+        if (_clickThroughService is null)
         {
             _hoverDwellMs = 0;
+            _outsideDwellMs = 0;
             _hoverPollTimer.Stop();
             return;
         }
@@ -151,7 +153,53 @@ public sealed partial class MainWindow : Window
 
         double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
         int screenCenterX = screen.WorkingArea.X + (screen.WorkingArea.Width / 2);
-        int screenTopY = screen.WorkingArea.Y;
+        int floatingOffsetPx = string.Equals(ViewModel.Settings.IslandStyle, "Floating", StringComparison.OrdinalIgnoreCase)
+            ? (int)Math.Round(8.0 * scaling)
+            : 0;
+        int screenTopY = screen.WorkingArea.Y + floatingOffsetPx;
+
+        // When expanded & unpinned, reliably collapse if cursor leaves the expanded island bounds.
+        if (ViewModel.IsExpanded)
+        {
+            _hoverDwellMs = 0;
+            if (ViewModel.IsPinned || ViewModel.IsQuickMenuOpen)
+            {
+                _outsideDwellMs = 0;
+                return;
+            }
+
+            int expandedHalfW = (int)Math.Round(((ExpandedWidthDip / 2.0) + 14.0) * scaling);
+            int expandedBottom = (int)Math.Round((ExpandedHeightDip + 14.0) * scaling);
+            bool insideExpanded = cx >= screenCenterX - expandedHalfW
+                && cx <= screenCenterX + expandedHalfW
+                && cy >= screen.WorkingArea.Y
+                && cy <= screenTopY + expandedBottom;
+
+            if (insideExpanded)
+            {
+                _outsideDwellMs = 0;
+            }
+            else
+            {
+                _outsideDwellMs += HoverPollIntervalMs;
+                if (_outsideDwellMs >= 220)
+                {
+                    _outsideDwellMs = 0;
+                    _collapseDebounceTimer.Stop();
+                    ViewModel.Collapse();
+                }
+            }
+
+            return;
+        }
+
+        _outsideDwellMs = 0;
+        if (!ViewModel.Settings.OpenOnHover)
+        {
+            _hoverDwellMs = 0;
+            _hoverPollTimer.Stop();
+            return;
+        }
 
         int stripHalfW = (int)Math.Round(TuckedWidthDip * scaling / 2.0);
         int stripH = (int)Math.Round(TuckedHeightDip * scaling);
@@ -184,7 +232,7 @@ public sealed partial class MainWindow : Window
             if (_hoverDwellMs >= HoverDwellThresholdMs)
             {
                 _hoverDwellMs = 0;
-                _hoverPollTimer.Stop();
+                _outsideDwellMs = 0;
                 _clickThroughService.SetClickThrough(hwnd, false);
                 _shrinkWindowTimer.Stop();
                 ApplyWindowBounds(isExpanded: true);
@@ -350,14 +398,19 @@ public sealed partial class MainWindow : Window
         bool shouldClickThrough = !ViewModel.IsExpanded && ViewModel.Settings.OpenOnHover;
         _clickThroughService.SetClickThrough(hwnd, shouldClickThrough);
 
-        if (shouldClickThrough)
+        if (shouldClickThrough || ViewModel.IsExpanded)
         {
             _hoverDwellMs = 0;
-            _hoverPollTimer.Start();
+            _outsideDwellMs = 0;
+            if (!_hoverPollTimer.IsEnabled)
+            {
+                _hoverPollTimer.Start();
+            }
         }
         else
         {
             _hoverDwellMs = 0;
+            _outsideDwellMs = 0;
             _hoverPollTimer.Stop();
         }
     }

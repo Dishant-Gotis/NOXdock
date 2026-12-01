@@ -15,7 +15,7 @@ No Electron bloat. No paid paywall. Just a pitch-black pill at the top of your s
   </a>
   <img src="https://img.shields.io/badge/.NET-10_LTS-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/Avalonia-12.2-8B44AC?style=for-the-badge" alt="Avalonia 12" />
-  <img src="https://img.shields.io/badge/version-v0.1.1-18181B?style=for-the-badge" alt="v0.1.1" />
+  <img src="https://img.shields.io/badge/version-v0.1.2-18181B?style=for-the-badge" alt="v0.1.2" />
 </p>
 
 [Download Setup](#-install-takes-10-seconds) · [See It Move](#-demo) · [How It Works](#-the-3-notch-forms) · [Build From Source](#-build--run-from-source)
@@ -53,7 +53,10 @@ NOXdock fixes both:
 
 ---
 
-## ✨ What's actually inside (right now, in `v0.1.1`)
+## ✨ What's actually inside (right now, in `v0.1.2`)
+
+- **Windows Notification Alerts** — Surfaces live Windows toast notifications (`UserNotificationListener`) as non-focus-stealing notch Peek banners and an interactive Alerts feed with Dismiss & Clear All.
+- **Universal Call Control** — Detects active voice/video calls (WhatsApp, Discord, Teams, Zoom, browser calls) via Core Audio sessions and lets you **Mute/Unmute mic**, **Deafen**, **Open app**, or **End call** straight from the notch.
 
 - **Live Windows Media (GSMTC)** — Hooks directly into `GlobalSystemMediaTransportControlsSessionManager` so Spotify, Chrome, Edge, YouTube, etc. show up automatically with album art, timeline, and Play / Pause / Next / Prev controls.
 - **Real-Time Audio Waveform** — Samples Windows master & stereo peak levels via Core Audio `IAudioMeterInformation` COM at ~30fps. Not a fake CSS loop.

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NOXdock.App.ViewModels"
+        xmlns:notif="using:NOXdock.Core.Notifications"
         x:Class="NOXdock.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="NOXdock"
@@ -342,16 +343,49 @@
               <Panel Grid.Row="1" Margin="2 2 2 2">
 
                 <!-- 1. HOME MODULE -->
-                <Grid IsVisible="{Binding IsHomeActive}" ColumnDefinitions="Auto,*">
-                  <TextBlock Grid.Column="0"
-                             Text="{Binding FormattedTime}"
-                             FontSize="50"
-                             FontWeight="Bold"
-                             Foreground="#FFFFFF"
-                             VerticalAlignment="Center"
-                             Margin="6 0 18 0" />
+                <Grid IsVisible="{Binding IsHomeActive}" RowDefinitions="Auto,*">
+                  <!-- Active Call Control Bar (WhatsApp / Discord / Teams / Zoom / Browser Calls) -->
+                  <Border Grid.Row="0"
+                          IsVisible="{Binding IsInCall}"
+                          Background="#2610B981"
+                          BorderBrush="#5510B981"
+                          BorderThickness="1"
+                          CornerRadius="10"
+                          Padding="10 5"
+                          Margin="0 0 0 6">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Border Width="7" Height="7" CornerRadius="3.5" Background="#34D399" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CallAppName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECFDF5" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CallDurationText}" FontSize="10" Foreground="#A7F3D0" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+                        <Button Classes="pill-btn" Content="{Binding CallMicButtonLabel}" Command="{Binding ToggleCallMicCommand}" Padding="8 3" FontSize="10" />
+                        <Button Classes="pill-btn" Content="{Binding CallSpeakerButtonLabel}" Command="{Binding ToggleCallSpeakerCommand}" Padding="8 3" FontSize="10" />
+                        <Button Classes="pill-btn" Content="Open" Command="{Binding FocusCallWindowCommand}" Padding="8 3" FontSize="10" />
+                        <Button Content="End"
+                                Command="{Binding EndCallCommand}"
+                                Background="#DC2626"
+                                Foreground="#FFFFFF"
+                                CornerRadius="8"
+                                Padding="9 3"
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Cursor="Hand" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
 
-                  <Grid Grid.Column="1" ColumnDefinitions="*,*,*" VerticalAlignment="Center">
+                  <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding FormattedTime}"
+                               FontSize="50"
+                               FontWeight="Bold"
+                               Foreground="#FFFFFF"
+                               VerticalAlignment="Center"
+                               Margin="6 0 18 0" />
+
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*,*" VerticalAlignment="Center">
                     <!-- Card 1: Connect in Settings -->
                     <Button Grid.Column="0"
                             Classes="glass-card"
@@ -460,6 +494,7 @@
                         </Button>
                       </Grid>
                     </Border>
+                  </Grid>
                   </Grid>
                 </Grid>
 
@@ -907,6 +942,40 @@
                           Padding="16 7" />
                 </StackPanel>
 
+                <!-- 11b. WINDOWS NOTIFICATION ALERTS MODULE -->
+                <Grid IsVisible="{Binding IsAlertsActive}" RowDefinitions="Auto,*" RowSpacing="6">
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0" Text="{Binding NotificationAccessLabel}" FontSize="10" FontWeight="Bold" Foreground="#B4B4BE" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="pill-btn" Content="Enable" Command="{Binding RequestNotificationAccessCommand}" Padding="8 3" />
+                    <Button Grid.Column="2" Classes="pill-btn" Content="Clear all" Command="{Binding ClearAllNotificationsCommand}" Padding="8 3" />
+                  </Grid>
+                  <ScrollViewer Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding Notifications}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="notif:NotificationAlertItem">
+                          <Border Background="#18FFFFFF" CornerRadius="8" Padding="8 5" Margin="0 0 0 4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                              <StackPanel Grid.Column="0" Spacing="1">
+                                <TextBlock Text="{Binding AppName}" FontSize="9" FontWeight="Bold" Foreground="#A1A1AA" />
+                                <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Body}" FontSize="10" Foreground="#D4D4D8" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <Button Grid.Column="1"
+                                      Content="×"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DismissNotificationCommand}"
+                                      CommandParameter="{Binding}"
+                                      Background="Transparent"
+                                      BorderThickness="0"
+                                      Foreground="#A1A1AA"
+                                      VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Grid>
+
                 <!-- 12. ALL APPS LAUNCHER -->
                 <StackPanel IsVisible="{Binding IsAppsActive}" Spacing="8" VerticalAlignment="Center">
                   <TextBlock Text="Apps" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
@@ -1037,6 +1106,13 @@
                     </StackPanel>
                   </Button>
 
+                  <Button Classes="rail-btn" Classes.active="{Binding IsAlertsActive}" Command="{Binding SelectModuleCommand}" CommandParameter="alerts" ToolTip.Tip="Notifications">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Data="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" Width="13" Height="13" VerticalAlignment="Center" />
+                      <TextBlock Text="ALERTS" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsAlertsActive}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
                   <Button Classes="rail-btn" Classes.active="{Binding IsTrayActive}" Command="{Binding SelectModuleCommand}" CommandParameter="tray" ToolTip.Tip="File Tray">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10z" Width="13" Height="13" VerticalAlignment="Center" />
@@ -1154,6 +1230,39 @@
 
           </Panel>
         </Border>
+
+        <!-- COLLAPSED NOTCH LIVE CALL OVERLAY -->
+        <Grid IsVisible="{Binding ShowNotchCall}"
+              Width="220"
+              Height="36"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Top"
+              ColumnDefinitions="Auto,*,Auto"
+              Margin="0"
+              IsHitTestVisible="False">
+          <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="#34D399" Margin="14 0 8 0" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding CallAppName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECFDF5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="2" Text="{Binding CallDurationText}" FontSize="11" Foreground="#A7F3D0" Margin="8 0 14 0" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- COLLAPSED NOTCH NOTIFICATION PEEK OVERLAY -->
+        <Grid IsVisible="{Binding IsNotificationPeekVisible}"
+              Width="220"
+              Height="36"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Top"
+              ColumnDefinitions="Auto,*"
+              Margin="0"
+              IsHitTestVisible="False">
+          <PathIcon Grid.Column="0"
+                    Data="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"
+                    Foreground="#FBBF24"
+                    Width="12"
+                    Height="12"
+                    Margin="12 0 8 0"
+                    VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding LatestNotificationBanner}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0 0 12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Grid>
 
         <!-- COLLAPSED NOTCH LIVE MEDIA OVERLAY: Album art (left) + Real-time audio waveform (right) -->
         <Grid IsVisible="{Binding ShowNotchMedia}"
