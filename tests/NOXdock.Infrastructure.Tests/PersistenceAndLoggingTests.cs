@@ -152,5 +152,16 @@ public sealed class PersistenceAndLoggingTests
         Assert.NotNull(lastQuestion);
         Assert.Equal("Which would you like to do next?", lastQuestion.Summary);
         Assert.Equal(2, lastQuestion.Options!.Count);
+
+        watcher.ProcessAntigravityTranscriptLine(/*lang=json,strict*/ """
+            {"type":"PLANNER_RESPONSE","status":"DONE","output_tokens":142,"tool_calls":[{"name":"run_command"}]}
+            """);
+        Assert.Equal("Antigravity IDE", lastSession!.AgentName);
+        Assert.Contains("run_command", lastSession.Status, StringComparison.Ordinal);
+
+        watcher.ProcessAntigravityTranscriptLine(/*lang=json,strict*/ """
+            {"type":"PLANNER_RESPONSE","status":"DONE","output_tokens":95}
+            """);
+        Assert.Contains("Done", lastSession.Status, StringComparison.Ordinal);
     }
 }

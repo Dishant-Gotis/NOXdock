@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
     public const double TuckedHeightDip = 7.0;
     public const double CollapsedWidthDip = 220.0;
     public const double CollapsedMediaWidthDip = 268.0;
+    public const double CollapsedAiWidthDip = 300.0;
     public const double CollapsedHeightDip = 36.0;
     public const double ExpandedWidthDip = 620.0;
     public const double ExpandedHeightDip = 200.0;
@@ -590,7 +591,7 @@ public sealed partial class MainWindow : Window
         }
         else if (!ViewModel.IsExpanded
             && !_shrinkWindowTimer.IsEnabled
-            && e.PropertyName is nameof(MainWindowViewModel.ShowNotchMedia) or nameof(MainWindowViewModel.IsTucked))
+            && e.PropertyName is nameof(MainWindowViewModel.ShowNotchMedia) or nameof(MainWindowViewModel.ShowNotchDeveloper) or nameof(MainWindowViewModel.IsTucked))
         {
             _shrinkWindowTimer.Stop();
             ApplyWindowBounds(isExpanded: false);
@@ -641,7 +642,11 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            double baseCollapsedW = ViewModel.ShowNotchMedia ? CollapsedMediaWidthDip : CollapsedWidthDip;
+            double baseCollapsedW = ViewModel.ShowNotchDeveloper
+                ? CollapsedAiWidthDip
+                : ViewModel.ShowNotchMedia
+                    ? CollapsedMediaWidthDip
+                    : CollapsedWidthDip;
             targetWidth = Math.Round(baseCollapsedW * sizeScale);
             targetHeight = Math.Round(CollapsedHeightDip * sizeScale);
         }

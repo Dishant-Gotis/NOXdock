@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using NOXdock.App.ViewModels;
 using NOXdock.Core.Calls;
+using NOXdock.Core.Developers;
 using NOXdock.Core.Notifications;
 using NOXdock.Core.Shell;
 using Xunit;
@@ -82,5 +83,41 @@ public sealed class SettingsAndShellTests
         vm.UpdateEyeTracking(1.0, -1.0);
         Assert.True(vm.EyeOffsetX > 0);
         Assert.True(vm.EyeOffsetY < 0);
+    }
+
+    [AvaloniaFact]
+    public void MainWindowViewModel_LiveAiSession_SurfacesCollapsedNotchOverlay()
+    {
+        var dev = new StubDeveloperProvider();
+        var vm = new MainWindowViewModel(developerActivityProvider: dev);
+
+        dev.Emit(new DeveloperAgentSession("agy-1", "Antigravity IDE", "Working...", "Editing file", DateTimeOffset.Now));
+
+        Assert.True(vm.IsDeveloperActive);
+        Assert.True(vm.ShowNotchDeveloper);
+        Assert.Equal("Antigravity", vm.DeveloperNotchAgentLabel);
+        Assert.Equal("Working...", vm.DeveloperNotchStatusLabel);
+        Assert.Equal("Antigravity", vm.HomeAiTitle);
+
+        dev.Emit(new DeveloperAgentSession("agy-1", "AI Bridge", "Idle", "Waiting", DateTimeOffset.Now));
+        Assert.False(vm.IsDeveloperActive);
+        Assert.False(vm.ShowNotchDeveloper);
+
+        dev.EmitApproval(new DeveloperApprovalRequest("req-1", "Claude Code", "Pick option", "Detail", DateTimeOffset.Now, ["Option A", "Option B"]));
+        Assert.True(vm.HasPendingAgentApproval);
+        Assert.Equal("Needs input!", vm.DeveloperNotchStatusLabel);
+    }
+
+    private sealed class StubDeveloperProvider : IDeveloperActivityProvider
+    {
+        public event Action<DeveloperAgentSession>? SessionUpdated;
+        public event Action<DeveloperApprovalRequest>? ApprovalRequested;
+        public IReadOnlyList<DeveloperAgentSession> ActiveSessions => [];
+        public DeveloperApprovalRequest? PendingApproval => null;
+        public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RespondToApprovalAsync(string requestId, string decision, string? replyText = null) => Task.CompletedTask;
+        public void Emit(DeveloperAgentSession session) => SessionUpdated?.Invoke(session);
+        public void EmitApproval(DeveloperApprovalRequest req) => ApprovalRequested?.Invoke(req);
+        public void Dispose() { }
     }
 }

@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IslandShellCoordinator _shellCoordinator = new();
     private DateTimeOffset? _callStartedAt;
     private DateTimeOffset _peekExpiresAt;
+    private DateTimeOffset _developerActiveExpiresAt;
     private byte[]? _lastThumbnailBytes;
 
     public SettingsViewModel Settings { get; }
@@ -46,6 +47,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsExpanded))]
     [NotifyPropertyChangedFor(nameof(IsSuspended))]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
@@ -58,6 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
@@ -66,6 +69,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
@@ -78,7 +82,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     public partial bool HasActiveMedia { get; set; }
 
-    public bool ShowNotchMedia => !IsExpanded && !IsTucked && !IsInCall && !IsNotificationPeekVisible && HasActiveMedia;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
+    public partial bool IsDeveloperActive { get; set; }
+
+    public bool ShowNotchDeveloper => !IsExpanded && !IsTucked && !IsInCall && !IsNotificationPeekVisible && IsDeveloperActive;
+
+    public bool ShowNotchMedia => !IsExpanded && !IsTucked && !IsInCall && !IsNotificationPeekVisible && !IsDeveloperActive && HasActiveMedia;
 
     public bool ShowNotchPeek => !IsExpanded && !IsTucked && IsNotificationPeekVisible;
 
@@ -311,6 +322,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial string LatestNotificationBanner { get; set; } = "No new Windows notifications";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowNotchPeek))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
@@ -322,6 +334,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     // Call Control (WhatsApp, Discord, Teams, Zoom, browser calls)
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNotchCall))]
+    [NotifyPropertyChangedFor(nameof(ShowNotchDeveloper))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial bool IsInCall { get; set; }
@@ -345,6 +358,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string CallSpeakerButtonLabel => IsCallSpeakerMuted ? "Undeafen" : "Deafen";
 
     // Two-Way AI Agent Handshake (O-007)
+    [ObservableProperty]
+    public partial string ClaudeModuleHeader { get; set; } = "Claude Code";
+
+    [ObservableProperty]
+    public partial string DeveloperNotchAgentLabel { get; set; } = "AI";
+
+    [ObservableProperty]
+    public partial string DeveloperNotchStatusLabel { get; set; } = "Working...";
+
+    [ObservableProperty]
+    public partial string HomeAiTitle { get; set; } = "Connect";
+
+    [ObservableProperty]
+    public partial string HomeAiSubtitle { get; set; } = "in Settings";
+
     [ObservableProperty]
     public partial string ClaudeCodeStatusTitle { get; set; } = "See right away what Claude Code is doing";
 
@@ -614,6 +642,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsNotificationPeekVisible && now >= _peekExpiresAt)
         {
             IsNotificationPeekVisible = false;
+        }
+
+        if (IsDeveloperActive && !HasPendingAgentApproval && now >= _developerActiveExpiresAt)
+        {
+            IsDeveloperActive = false;
+            HomeAiTitle = Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled ? "AI Ready" : "Connect";
+            HomeAiSubtitle = Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled ? "Claude · Antigravity · Codex" : "in Settings";
         }
     }
 
@@ -1198,17 +1233,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await Settings.TestAgentHandshakeAsync();
     }
 
+    [RelayCommand]
+    public void OpenAiStatusCard()
+    {
+        if (IsDeveloperActive || HasPendingAgentApproval || Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled)
+        {
+            SelectModule("claude");
+            return;
+        }
+
+        OpenSettings("Connections");
+    }
+
     private void SyncClaudeStatusText()
     {
-        if (Settings.IsClaudeCodeEnabled)
+        if (Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled)
         {
-            ClaudeCodeStatusTitle = "Claude Code connected · Listening";
+            ClaudeCodeStatusTitle = "AI Bridge connected · Listening";
             ClaudeCodeStatusSubtitle = Settings.ClaudeBridgeStatusText;
+            if (!IsDeveloperActive)
+            {
+                HomeAiTitle = "AI Ready";
+                HomeAiSubtitle = "Claude · Antigravity · Codex";
+            }
         }
         else
         {
             ClaudeCodeStatusTitle = "See right away what Claude Code is doing";
             ClaudeCodeStatusSubtitle = "Working, a question, done or an error: NOXdock shows it live.";
+            HomeAiTitle = "Connect";
+            HomeAiSubtitle = "in Settings";
         }
     }
 
@@ -1228,6 +1282,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         HasPendingApprovalOptions = false;
         PendingApprovalOptions.Clear();
         PendingApprovalRequestId = string.Empty;
+        IsDeveloperActive = false;
 
         if (_developerActivityProvider is not null && !string.IsNullOrWhiteSpace(reqId))
         {
@@ -1239,8 +1294,47 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         void Apply()
         {
+            ClaudeModuleHeader = session.AgentName;
             ClaudeCodeStatusTitle = $"{session.AgentName} · {session.Status}";
             ClaudeCodeStatusSubtitle = session.CurrentTask;
+
+            string shortAgent = session.AgentName.StartsWith("Antigravity", StringComparison.OrdinalIgnoreCase)
+                ? "Antigravity"
+                : session.AgentName.StartsWith("Claude", StringComparison.OrdinalIgnoreCase)
+                    ? "Claude"
+                    : session.AgentName.StartsWith("Codex", StringComparison.OrdinalIgnoreCase)
+                        ? "Codex"
+                        : session.AgentName;
+
+            bool isWorking = session.Status.Contains("Working", StringComparison.OrdinalIgnoreCase)
+                || session.Status.Contains("Thinking", StringComparison.OrdinalIgnoreCase)
+                || session.Status.Contains("Running", StringComparison.OrdinalIgnoreCase)
+                || session.Status.Contains("Responding", StringComparison.OrdinalIgnoreCase)
+                || session.Status.Contains("tokens", StringComparison.OrdinalIgnoreCase);
+
+            DeveloperNotchAgentLabel = shortAgent;
+            DeveloperNotchStatusLabel = CompactNotchStatus(session.Status);
+
+            if (isWorking)
+            {
+                _developerActiveExpiresAt = _timeProvider.GetLocalNow().AddSeconds(12);
+                IsDeveloperActive = true;
+                HomeAiTitle = shortAgent;
+                HomeAiSubtitle = DeveloperNotchStatusLabel;
+            }
+            else if (session.Status.Contains("Done", StringComparison.OrdinalIgnoreCase))
+            {
+                _developerActiveExpiresAt = _timeProvider.GetLocalNow().AddSeconds(4);
+                IsDeveloperActive = true;
+                HomeAiTitle = shortAgent;
+                HomeAiSubtitle = DeveloperNotchStatusLabel;
+            }
+            else if (!HasPendingAgentApproval)
+            {
+                IsDeveloperActive = false;
+                HomeAiTitle = Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled ? "AI Ready" : "Connect";
+                HomeAiSubtitle = session.Status;
+            }
         }
 
         if (Dispatcher.UIThread is not null && !Dispatcher.UIThread.CheckAccess())
@@ -1251,6 +1345,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         Apply();
     }
+
+    private static string CompactNotchStatus(string status) =>
+        string.IsNullOrWhiteSpace(status)
+            ? "Working..."
+            : status.Contains("Thinking", StringComparison.OrdinalIgnoreCase)
+                ? "Thinking..."
+                : status.StartsWith("Running ", StringComparison.OrdinalIgnoreCase)
+                    ? (status.Length > 18 ? status[..18] + "..." : status)
+                    : (status.Length > 16 ? status[..16] + "..." : status);
 
     private void OnDeveloperApprovalRequested(DeveloperApprovalRequest req)
     {
@@ -1270,6 +1373,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             HasPendingApprovalOptions = PendingApprovalOptions.Count > 0;
             HasPendingAgentApproval = true;
+            DeveloperNotchAgentLabel = req.AgentName.StartsWith("Claude", StringComparison.OrdinalIgnoreCase) ? "Claude" : req.AgentName;
+            DeveloperNotchStatusLabel = "Needs input!";
+            _developerActiveExpiresAt = _timeProvider.GetLocalNow().AddSeconds(25);
+            IsDeveloperActive = true;
+            HomeAiTitle = DeveloperNotchAgentLabel;
+            HomeAiSubtitle = "Needs input!";
             LatestNotificationBanner = $"{req.AgentName}: {req.Summary}";
             _peekExpiresAt = _timeProvider.GetLocalNow().AddSeconds(10);
             IsNotificationPeekVisible = true;
