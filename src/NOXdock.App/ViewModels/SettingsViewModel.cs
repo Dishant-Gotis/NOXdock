@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NOXdock.Core.Updates;
 using NOXdock.Infrastructure.Persistence;
 
 namespace NOXdock.App.ViewModels;
@@ -9,9 +10,11 @@ namespace NOXdock.App.ViewModels;
 /// <summary>
 /// ViewModel backing the dedicated NOXdock Settings window and live island preferences.
 /// </summary>
-public sealed partial class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel(IAppUpdateService? updateService = null) : ObservableObject
 {
     public const int CurrentSchemaVersion = 1;
+    private readonly IAppUpdateService? _updateService = updateService;
+    private UpdateCheckResult? _pendingUpdate;
     private bool _persistenceEnabled;
     private bool _isLoading;
 
@@ -173,6 +176,21 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int TasksDoneCount { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsUpdateAvailable { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsCheckingForUpdate { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDownloadingUpdate { get; set; }
+
+    [ObservableProperty]
+    public partial int UpdateProgressPercent { get; set; }
+
+    [ObservableProperty]
+    public partial string UpdateStatusText { get; set; } = "Click Check for Updates to check GitHub Releases.";
 
     public static string AppVersionText =>
         Assembly.GetExecutingAssembly().GetName().Version is { } v
@@ -349,6 +367,62 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    public async Task CheckForUpdatesAsync()
+    {
+        if (_updateService is null || IsCheckingForUpdate)
+        {
+            UpdateStatusText = $"Running {AppVersionText}.";
+            return;
+        }
+
+        IsCheckingForUpdate = true;
+        UpdateStatusText = "Checking GitHub Releases...";
+        try
+        {
+            var result = await _updateService.CheckForUpdateAsync(AppVersionText);
+            _pendingUpdate = result;
+            IsUpdateAvailable = result.UpdateAvailable;
+            UpdateStatusText = result.UpdateAvailable
+                ? $"Update {result.LatestVersion} available (you have {result.CurrentVersion})."
+                : $"NOXdock {result.CurrentVersion} is up to date.";
+            StatusBanner = UpdateStatusText;
+        }
+        finally
+        {
+            IsCheckingForUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task InstallUpdateAsync()
+    {
+        if (_updateService is null || _pendingUpdate is null || !_pendingUpdate.UpdateAvailable || IsDownloadingUpdate)
+        {
+            return;
+        }
+
+        IsDownloadingUpdate = true;
+        UpdateProgressPercent = 0;
+        UpdateStatusText = $"Downloading {_pendingUpdate.LatestVersion}...";
+        try
+        {
+            var progress = new Progress<int>(pct =>
+            {
+                UpdateProgressPercent = pct;
+                UpdateStatusText = $"Downloading {_pendingUpdate.LatestVersion}... {pct}%";
+            });
+            bool launched = await _updateService.DownloadAndLaunchUpdateAsync(_pendingUpdate, progress);
+            UpdateStatusText = launched
+                ? "Updater launched — installing update..."
+                : "Could not download update from GitHub Releases.";
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    [RelayCommand]
     public void ResetAllSettings()
     {
         _isLoading = true;
@@ -457,7 +531,14 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         if (_persistenceEnabled
             && !_isLoading
-            && e.PropertyName is not nameof(ActiveSection) and not nameof(SearchQuery) and not nameof(StatusBanner))
+            && e.PropertyName is not nameof(ActiveSection)
+                and not nameof(SearchQuery)
+                and not nameof(StatusBanner)
+                and not nameof(IsUpdateAvailable)
+                and not nameof(IsCheckingForUpdate)
+                and not nameof(IsDownloadingUpdate)
+                and not nameof(UpdateProgressPercent)
+                and not nameof(UpdateStatusText))
         {
             SaveToDisk();
         }

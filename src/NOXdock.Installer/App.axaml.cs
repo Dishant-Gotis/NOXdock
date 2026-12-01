@@ -17,8 +17,9 @@ public sealed partial class App : Application
         {
             bool isUninstall = desktop.Args?.Contains("--uninstall", StringComparer.OrdinalIgnoreCase) == true
                 || string.Equals(Path.GetFileName(Environment.ProcessPath), "NOXdock-uninstall.exe", StringComparison.OrdinalIgnoreCase);
+            bool isUpdate = !isUninstall && desktop.Args?.Contains("--update", StringComparer.OrdinalIgnoreCase) == true;
 
-            desktop.MainWindow = new InstallerWindow(isUninstall);
+            desktop.MainWindow = new InstallerWindow(isUninstall, isUpdate);
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -354,9 +354,15 @@
 
           <Border Classes="settings-card" IsVisible="{Binding IsNewsSectionVisible}">
             <StackPanel Spacing="10">
-              <TextBlock Text="RELEASE NOTES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="RELEASE NOTES &amp; UPDATES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
               <TextBlock Text="{Binding AppVersionText, StringFormat='NOXdock {0}'}" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Includes Win32 SetWindowRgn tucked click-through, global hotkeys, fullscreen Game Mode auto-hide, atomic settings/state persistence, and tray drag-out." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <TextBlock Text="Includes Win32 SetWindowRgn tucked click-through, global hotkeys, fullscreen Game Mode auto-hide, Windows Notification Alerts, Universal Call Control, and in-app updater." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Foreground="#D4D4D8" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateProgressPercent}" Height="4" IsVisible="{Binding IsDownloadingUpdate}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="chip-btn" Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" />
+                <Button Classes="chip-btn" Content="Download &amp; install update" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding IsUpdateAvailable}" />
+              </StackPanel>
             </StackPanel>
           </Border>
 

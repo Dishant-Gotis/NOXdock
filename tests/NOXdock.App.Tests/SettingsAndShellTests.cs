@@ -33,10 +33,10 @@ public sealed class SettingsAndShellTests
     }
 
     [AvaloniaFact]
-    public void MainWindowViewModel_SuspendAndCheckUpdates_WorkCorrectly()
+    public async Task MainWindowViewModel_SuspendAndCheckUpdates_WorkCorrectlyAsync()
     {
         var vm = new MainWindowViewModel();
-        vm.CheckUpdates();
+        await vm.CheckUpdatesAsync();
         Assert.Contains(SettingsViewModel.AppVersionText, vm.QuickStatusBanner, StringComparison.Ordinal);
 
         vm.SuspendForFullscreen();

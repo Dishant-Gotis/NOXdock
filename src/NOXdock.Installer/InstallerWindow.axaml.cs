@@ -18,16 +18,18 @@ public sealed partial class InstallerWindow : Window
     private const string AppName = "NOXdock";
     private const string AppVersion = "0.1.2";
     private readonly bool _isUninstallMode;
+    private readonly bool _isUpdateMode;
     private bool _isComplete;
 
     public InstallerWindow()
-        : this(false)
+        : this(false, false)
     {
     }
 
-    public InstallerWindow(bool isUninstallMode)
+    public InstallerWindow(bool isUninstallMode, bool isUpdateMode = false)
     {
         _isUninstallMode = isUninstallMode;
+        _isUpdateMode = isUpdateMode;
         InitializeComponent();
 
         string defaultInstallDir = Path.Combine(
@@ -47,6 +49,43 @@ public sealed partial class InstallerWindow : Window
             PrimaryButton.Classes.Add("danger-btn");
             PrimaryButton.Content = "Uninstall NOXdock";
             FooterHint.Text = $"Installed at {InstallPathBox.Text}";
+        }
+        else if (_isUpdateMode)
+        {
+            Title = "Updating NOXdock";
+            HeaderBadgeText.Text = $"v{AppVersion} Update";
+            Opened += async (_, _) => await RunSilentUpdateAsync();
+        }
+    }
+
+    private async Task RunSilentUpdateAsync()
+    {
+        string installDir = (InstallPathBox.Text ?? string.Empty).Trim();
+        OptionsPanel.IsVisible = false;
+        ProgressPanel.IsVisible = true;
+        ProgressHeading.Text = $"Updating NOXdock to v{AppVersion}...";
+        PrimaryButton.IsEnabled = false;
+        CancelButton.IsEnabled = false;
+
+        try
+        {
+            bool hasStartup = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")?.GetValue(AppName) is not null;
+            await Task.Run(() => PerformInstall(installDir, createDesktop: false, createStartMenu: true, enableStartup: hasStartup));
+
+            string exePath = Path.Combine(installDir, "NOXdock.App.exe");
+            if (File.Exists(exePath))
+            {
+                Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true });
+            }
+
+            Close();
+        }
+        catch (Exception ex)
+        {
+            ProgressHeading.Text = "Update failed";
+            ProgressDetail.Text = ex.Message;
+            CancelButton.Content = "Close";
+            CancelButton.IsEnabled = true;
         }
     }
 

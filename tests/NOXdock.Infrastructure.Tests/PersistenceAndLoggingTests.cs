@@ -1,5 +1,6 @@
 using NOXdock.Infrastructure.Logging;
 using NOXdock.Infrastructure.Persistence;
+using NOXdock.Infrastructure.Updates;
 using Xunit;
 
 namespace NOXdock.Infrastructure.Tests;
@@ -44,5 +45,30 @@ public sealed class PersistenceAndLoggingTests
         Assert.DoesNotContain("supersecret123", redacted, StringComparison.Ordinal);
         Assert.DoesNotContain("abc", redacted, StringComparison.Ordinal);
         Assert.Contains("[REDACTED]", redacted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GitHubReleaseUpdateService_DetectsNewerVersionAndParsesAsset()
+    {
+        Assert.True(GitHubReleaseUpdateService.IsNewerVersion("v0.1.3", "v0.1.2"));
+        Assert.False(GitHubReleaseUpdateService.IsNewerVersion("v0.1.2", "v0.1.2"));
+
+        const string json = /*lang=json,strict*/ """
+            {
+              "tag_name": "v0.1.3",
+              "html_url": "https://github.com/Dishant-Gotis/NOXdock/releases/tag/v0.1.3",
+              "assets": [
+                {
+                  "name": "NOXdock(v0.1.3)-setup.exe",
+                  "browser_download_url": "https://github.com/Dishant-Gotis/NOXdock/releases/download/v0.1.3/NOXdock(v0.1.3)-setup.exe"
+                }
+              ]
+            }
+            """;
+
+        var result = GitHubReleaseUpdateService.ParseLatestReleaseJson(json, "v0.1.2");
+        Assert.True(result.UpdateAvailable);
+        Assert.Equal("NOXdock(v0.1.3)-setup.exe", result.AssetName);
+        Assert.Contains("v0.1.3", result.DownloadUrl, StringComparison.Ordinal);
     }
 }

@@ -641,7 +641,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void CheckUpdates() => QuickStatusBanner = $"NOXdock {SettingsViewModel.AppVersionText} is up to date.";
+    public async Task CheckUpdatesAsync()
+    {
+        await Settings.CheckForUpdatesAsync();
+        QuickStatusBanner = Settings.UpdateStatusText;
+        if (Settings.IsUpdateAvailable)
+        {
+            OpenSettings("News");
+        }
+    }
 
     [RelayCommand]
     public void FoldIn() => Collapse();
