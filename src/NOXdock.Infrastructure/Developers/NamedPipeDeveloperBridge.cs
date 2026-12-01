@@ -256,13 +256,14 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
         var (kind, eventName, status, summary, options) = ParseClaudeHookStdin(stdin);
 
         var decision = await SendBridgeRequestAsync(null, kind, "Claude Code", summary, status, options, status).ConfigureAwait(false);
-        if (string.Equals(eventName, "PreToolUse", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(eventName, "PreToolUse", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(eventName, "PermissionRequest", StringComparison.OrdinalIgnoreCase))
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 hookSpecificOutput = new
                 {
-                    hookEventName = "PreToolUse",
+                    hookEventName = eventName,
                     permissionDecision = decision.Decision is "allow" or "deny" ? decision.Decision : "ask",
                     permissionDecisionReason = decision.ReplyText ?? string.Empty
                 }

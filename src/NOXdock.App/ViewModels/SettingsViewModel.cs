@@ -241,6 +241,12 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     {
         if (_isLoading)
         {
+            if (value && !AgentHookInstaller.IsClaudeHookInstalled())
+            {
+                _ = AgentHookInstaller.InstallClaudeHook();
+                _ = AgentHookInstaller.InstallAntigravityMcp();
+            }
+
             RefreshClaudeBridgeStatus();
             return;
         }
@@ -248,8 +254,9 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         if (value)
         {
             bool installed = AgentHookInstaller.InstallClaudeHook();
+            _ = AgentHookInstaller.InstallAntigravityMcp();
             ClaudeBridgeStatusText = installed
-                ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
+                ? "Claude Code & Antigravity hooks installed · Live"
                 : "Claude Code bridge listening on Named Pipe";
             StatusBanner = ClaudeBridgeStatusText;
         }
@@ -261,18 +268,42 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         }
     }
 
-    [RelayCommand]
-    public void InstallClaudeHook()
+    partial void OnIsCodexEnabledChanged(bool value)
     {
-        if (!IsClaudeCodeEnabled)
+        if (_isLoading)
         {
-            IsClaudeCodeEnabled = true;
+            if (value && !AgentHookInstaller.IsCodexMcpInstalled())
+            {
+                _ = AgentHookInstaller.InstallCodexMcp();
+            }
+
             return;
         }
 
+        if (value)
+        {
+            bool installed = AgentHookInstaller.InstallCodexMcp();
+            StatusBanner = installed
+                ? "Codex MCP server installed in ~/.codex/config.toml."
+                : "Codex bridge enabled.";
+        }
+        else
+        {
+            AgentHookInstaller.RemoveCodexMcp();
+            StatusBanner = "Codex MCP bridge removed.";
+        }
+    }
+
+    [RelayCommand]
+    public void InstallClaudeHook()
+    {
         bool installed = AgentHookInstaller.InstallClaudeHook();
+        _ = AgentHookInstaller.InstallAntigravityMcp();
+        _ = AgentHookInstaller.InstallCodexMcp();
+        IsClaudeCodeEnabled = true;
+        IsCodexEnabled = true;
         ClaudeBridgeStatusText = installed
-            ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
+            ? "Claude Code (~/.claude), Codex & Antigravity wired ✓"
             : "Could not write ~/.claude/settings.json";
         StatusBanner = ClaudeBridgeStatusText;
     }

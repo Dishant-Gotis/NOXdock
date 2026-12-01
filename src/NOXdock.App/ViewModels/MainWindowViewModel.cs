@@ -11,6 +11,7 @@ using NOXdock.Core.Developers;
 using NOXdock.Core.Media;
 using NOXdock.Core.Notifications;
 using NOXdock.Core.Shell;
+using NOXdock.Infrastructure.Developers;
 using NOXdock.Infrastructure.Persistence;
 
 namespace NOXdock.App.ViewModels;
@@ -1187,7 +1188,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public async Task ConnectClaudeDirectAsync()
     {
-        if (!Settings.IsClaudeCodeEnabled)
+        if (!Settings.IsClaudeCodeEnabled || !AgentHookInstaller.IsClaudeHookInstalled())
         {
             Settings.InstallClaudeHook();
             SyncClaudeStatusText();

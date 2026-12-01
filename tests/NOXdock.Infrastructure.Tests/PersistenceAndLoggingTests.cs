@@ -109,6 +109,14 @@ public sealed class PersistenceAndLoggingTests
 
             AgentHookInstaller.RemoveClaudeHook(tempProfile);
             Assert.False(AgentHookInstaller.IsClaudeHookInstalled(tempProfile));
+
+            Assert.True(AgentHookInstaller.InstallAntigravityMcp(@"C:\Apps\NOXdock.App.exe", tempProfile));
+            Assert.True(File.Exists(AgentHookInstaller.GetAntigravityMcpPath(tempProfile)));
+
+            Assert.True(AgentHookInstaller.InstallCodexMcp(@"C:\Apps\NOXdock.App.exe", tempProfile));
+            Assert.True(AgentHookInstaller.IsCodexMcpInstalled(tempProfile));
+            AgentHookInstaller.RemoveCodexMcp(tempProfile);
+            Assert.False(AgentHookInstaller.IsCodexMcpInstalled(tempProfile));
         }
         finally
         {
