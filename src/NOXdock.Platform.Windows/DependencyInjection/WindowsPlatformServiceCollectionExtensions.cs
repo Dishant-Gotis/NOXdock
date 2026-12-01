@@ -4,6 +4,7 @@ using NOXdock.Core.Abstractions;
 using NOXdock.Core.Media;
 using NOXdock.Core.Shell;
 using NOXdock.Platform.Windows.Diagnostics;
+using NOXdock.Platform.Windows.Input;
 using NOXdock.Platform.Windows.Media;
 using NOXdock.Platform.Windows.Windowing;
 
@@ -21,6 +22,8 @@ public static class WindowsPlatformServiceCollectionExtensions
         services.TryAddSingleton<IMediaSessionProvider, WindowsMediaSessionProvider>();
         services.TryAddSingleton<IAudioMeterProvider, WindowsAudioMeterProvider>();
         services.TryAddSingleton<IWindowClickThroughService, WindowsClickThroughService>();
+        services.TryAddSingleton<IGlobalHotkeyService, WindowsGlobalHotkeyService>();
+        services.TryAddSingleton<IFullscreenDetector, WindowsFullscreenDetector>();
         return services;
     }
 }

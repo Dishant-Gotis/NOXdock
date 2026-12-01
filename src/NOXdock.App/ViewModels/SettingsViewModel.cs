@@ -1,7 +1,8 @@
 using System.ComponentModel;
-using System.Text.Json;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NOXdock.Infrastructure.Persistence;
 
 namespace NOXdock.App.ViewModels;
 
@@ -10,17 +11,56 @@ namespace NOXdock.App.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
+    public const int CurrentSchemaVersion = 1;
     private bool _persistenceEnabled;
     private bool _isLoading;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHomeSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsConnectionsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAiSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAppsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsRoboSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAccountSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsGeneralSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNotificationsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsIslandSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsFocusGuardSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNewsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsSupportSectionVisible))]
     public partial string ActiveSection { get; set; } = "Home";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHomeSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsConnectionsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAiSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAppsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsRoboSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAccountSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsGeneralSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNotificationsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsIslandSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsFocusGuardSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNewsSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsSupportSectionVisible))]
     public partial string SearchQuery { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string UserGreeting { get; set; } = $"Good {(DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 17 ? "afternoon" : "evening")}, {Environment.UserName}";
+
+    // Section visibility (supports sidebar navigation + live search filtering)
+    public bool IsHomeSectionVisible => MatchesSection("Home", "home greeting tasks robo overview");
+    public bool IsConnectionsSectionVisible => MatchesSection("Connections", "connections google calendar mail claude codex ai");
+    public bool IsAiSectionVisible => MatchesSection("AI & Chat", "ai chat claude codex bridge hooks mcp");
+    public bool IsAppsSectionVisible => MatchesSection("Apps", "apps modules music focus tray clips note agenda mail");
+    public bool IsRoboSectionVisible => MatchesSection("Robo", "robo wardrobe eyes notch resting", "Wardrobe");
+    public bool IsAccountSectionVisible => MatchesSection("Account", "account local profile user");
+    public bool IsGeneralSectionVisible => MatchesSection("General", "general language game mode shortcuts speed performance animations");
+    public bool IsNotificationsSectionVisible => MatchesSection("Notifications", "notifications peek banners alerts");
+    public bool IsIslandSectionVisible => MatchesSection("Island", "island size style attached floating material black glass transparent see-through hover click clock weather lyrics volume");
+    public bool IsFocusGuardSectionVisible => MatchesSection("Focus guard", "focus guard timer pomodoro");
+    public bool IsNewsSectionVisible => MatchesSection("News", "news changelog release version");
+    public bool IsSupportSectionVisible => MatchesSection("Support NOXdock", "support diagnostics logs settings path version");
 
     // Connections
     [ObservableProperty]
@@ -32,7 +72,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsCodexEnabled { get; set; }
 
-    // General
+    // General & Shortcuts
     [ObservableProperty]
     public partial string SelectedLanguage { get; set; } = "English";
 
@@ -50,6 +90,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ConfettiEnabled { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string HotkeyToggle { get; set; } = "Ctrl + Alt + T";
+
+    [ObservableProperty]
+    public partial string HotkeyTuck { get; set; } = "Ctrl + Alt + H";
 
     // Island Look & Behaviour
     [ObservableProperty]
@@ -100,17 +146,59 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string CalendarIcsUrl { get; set; } = string.Empty;
 
+    // Module Visibility
+    [ObservableProperty]
+    public partial bool ShowMusicModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowFocusModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowTrayModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowClipsModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowNoteModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowAgendaModule { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool ShowMailModule { get; set; } = true;
+
     [ObservableProperty]
     public partial string StatusBanner { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial int TasksDoneCount { get; set; }
 
+    public static string AppVersionText =>
+        Assembly.GetExecutingAssembly().GetName().Version is { } v
+            ? $"v{v.Major}.{v.Minor}.{v.Build}"
+            : "v0.1.1";
+
+    public static string SettingsFilePath => GetSettingsFilePath();
+
+    public static string StateFilePath => Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "state.json");
+
+    public static string LogFilePath => Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "logs", "noxdock.log");
+
+    private bool MatchesSection(string sectionName, string keywords, string? aliasSection = null)
+    {
+        return !string.IsNullOrWhiteSpace(SearchQuery)
+            ? keywords.Contains(SearchQuery.Trim(), StringComparison.OrdinalIgnoreCase)
+            : string.Equals(ActiveSection, sectionName, StringComparison.OrdinalIgnoreCase)
+            || (aliasSection is not null && string.Equals(ActiveSection, aliasSection, StringComparison.OrdinalIgnoreCase));
+    }
+
     [RelayCommand]
     public void SelectSection(string? section)
     {
         if (!string.IsNullOrWhiteSpace(section))
         {
+            SearchQuery = string.Empty;
             ActiveSection = section;
         }
     }
@@ -176,6 +264,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(size))
         {
             IslandSize = size;
+            StatusBanner = $"Island size set to {size}.";
         }
     }
 
@@ -185,6 +274,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(style))
         {
             IslandStyle = style;
+            StatusBanner = $"Island style set to {style}.";
         }
     }
 
@@ -194,6 +284,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(material))
         {
             IslandMaterial = material;
+            StatusBanner = $"Island material set to {material}.";
         }
     }
 
@@ -250,13 +341,67 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void ResetShortcuts() => StatusBanner = "Keyboard shortcuts restored to defaults.";
+    public void ResetShortcuts()
+    {
+        HotkeyToggle = "Ctrl + Alt + T";
+        HotkeyTuck = "Ctrl + Alt + H";
+        StatusBanner = "Keyboard shortcuts restored to defaults.";
+    }
+
+    [RelayCommand]
+    public void ResetAllSettings()
+    {
+        _isLoading = true;
+        try
+        {
+            SelectedLanguage = "English";
+            SpeedMode = "Normal";
+            PerformanceMode = "Automatic";
+            GameModeEnabled = false;
+            AppAnimationsEnabled = true;
+            ConfettiEnabled = true;
+            HotkeyToggle = "Ctrl + Alt + T";
+            HotkeyTuck = "Ctrl + Alt + H";
+            IslandSize = "Normal";
+            IslandStyle = "Attached";
+            IslandMaterial = "Black";
+            SeeThroughPercent = 0;
+            MusicColourEnabled = false;
+            OpenOnHover = true;
+            LeftOfRobo = "Nothing";
+            RightOfRobo = "Nothing";
+            ShowRobosEyes = true;
+            ClockFormat = "Automatic";
+            LyricsEnabled = false;
+            WordByWordEnabled = false;
+            VolumeBarEnabled = false;
+            ShowWifiAndBluetooth = true;
+            ShowMusicModule = true;
+            ShowFocusModule = true;
+            ShowTrayModule = true;
+            ShowClipsModule = true;
+            ShowNoteModule = true;
+            ShowAgendaModule = true;
+            ShowMailModule = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        if (_persistenceEnabled)
+        {
+            SaveToDisk();
+        }
+
+        StatusBanner = "All settings reset to defaults.";
+    }
 
     public void LoadFromDisk()
     {
         _persistenceEnabled = true;
-        string path = GetSettingsFilePath();
-        if (!File.Exists(path))
+        var dto = AtomicJsonFileStore.Load<PersistedSettingsDto>(GetSettingsFilePath());
+        if (dto is null)
         {
             return;
         }
@@ -264,31 +409,41 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _isLoading = true;
-            string json = File.ReadAllText(path);
-            var dto = JsonSerializer.Deserialize<PersistedSettingsDto>(json);
-            if (dto is null)
-            {
-                return;
-            }
-
             SelectedLanguage = dto.SelectedLanguage ?? SelectedLanguage;
             SpeedMode = dto.SpeedMode ?? SpeedMode;
             PerformanceMode = dto.PerformanceMode ?? PerformanceMode;
             GameModeEnabled = dto.GameModeEnabled;
             AppAnimationsEnabled = dto.AppAnimationsEnabled;
             ConfettiEnabled = dto.ConfettiEnabled;
+            HotkeyToggle = dto.HotkeyToggle ?? HotkeyToggle;
+            HotkeyTuck = dto.HotkeyTuck ?? HotkeyTuck;
+            IslandSize = dto.IslandSize ?? IslandSize;
+            IslandStyle = dto.IslandStyle ?? IslandStyle;
+            IslandMaterial = dto.IslandMaterial ?? IslandMaterial;
+            SeeThroughPercent = Math.Clamp(dto.SeeThroughPercent, 0, 80);
+            MusicColourEnabled = dto.MusicColourEnabled;
             OpenOnHover = dto.OpenOnHover;
+            LeftOfRobo = dto.LeftOfRobo ?? LeftOfRobo;
+            RightOfRobo = dto.RightOfRobo ?? RightOfRobo;
             ShowRobosEyes = dto.ShowRobosEyes;
             ClockFormat = dto.ClockFormat ?? ClockFormat;
+            LyricsEnabled = dto.LyricsEnabled;
+            WordByWordEnabled = dto.WordByWordEnabled;
+            VolumeBarEnabled = dto.VolumeBarEnabled;
             ShowWifiAndBluetooth = dto.ShowWifiAndBluetooth;
             WeatherCity = dto.WeatherCity ?? string.Empty;
             CalendarIcsUrl = dto.CalendarIcsUrl ?? string.Empty;
             IsClaudeCodeEnabled = dto.IsClaudeCodeEnabled;
             IsCodexEnabled = dto.IsCodexEnabled;
             IsGoogleConnected = dto.IsGoogleConnected;
-        }
-        catch (Exception)
-        {
+            ShowMusicModule = dto.ShowMusicModule;
+            ShowFocusModule = dto.ShowFocusModule;
+            ShowTrayModule = dto.ShowTrayModule;
+            ShowClipsModule = dto.ShowClipsModule;
+            ShowNoteModule = dto.ShowNoteModule;
+            ShowAgendaModule = dto.ShowAgendaModule;
+            ShowMailModule = dto.ShowMailModule;
+            TasksDoneCount = dto.TasksDoneCount;
         }
         finally
         {
@@ -312,57 +467,89 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         try
         {
-            string path = GetSettingsFilePath();
-            string? dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrWhiteSpace(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
             var dto = new PersistedSettingsDto(
+                CurrentSchemaVersion,
                 SelectedLanguage,
                 SpeedMode,
                 PerformanceMode,
                 GameModeEnabled,
                 AppAnimationsEnabled,
                 ConfettiEnabled,
+                HotkeyToggle,
+                HotkeyTuck,
+                IslandSize,
+                IslandStyle,
+                IslandMaterial,
+                SeeThroughPercent,
+                MusicColourEnabled,
                 OpenOnHover,
+                LeftOfRobo,
+                RightOfRobo,
                 ShowRobosEyes,
                 ClockFormat,
+                LyricsEnabled,
+                WordByWordEnabled,
+                VolumeBarEnabled,
                 ShowWifiAndBluetooth,
                 WeatherCity,
                 CalendarIcsUrl,
                 IsClaudeCodeEnabled,
                 IsCodexEnabled,
-                IsGoogleConnected);
+                IsGoogleConnected,
+                ShowMusicModule,
+                ShowFocusModule,
+                ShowTrayModule,
+                ShowClipsModule,
+                ShowNoteModule,
+                ShowAgendaModule,
+                ShowMailModule,
+                TasksDoneCount);
 
-            File.WriteAllText(path, JsonSerializer.Serialize(dto, _jsonOptions));
+            AtomicJsonFileStore.SaveAtomic(GetSettingsFilePath(), dto);
         }
         catch (Exception)
         {
         }
     }
 
-    private static string GetSettingsFilePath()
-    {
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(appData, "NOXdock", "settings.json");
-    }
+    private static string GetSettingsFilePath() =>
+        Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "settings.json");
 
     private sealed record PersistedSettingsDto(
+        int SchemaVersion,
         string? SelectedLanguage,
         string? SpeedMode,
         string? PerformanceMode,
         bool GameModeEnabled,
         bool AppAnimationsEnabled,
         bool ConfettiEnabled,
+        string? HotkeyToggle,
+        string? HotkeyTuck,
+        string? IslandSize,
+        string? IslandStyle,
+        string? IslandMaterial,
+        double SeeThroughPercent,
+        bool MusicColourEnabled,
         bool OpenOnHover,
+        string? LeftOfRobo,
+        string? RightOfRobo,
         bool ShowRobosEyes,
         string? ClockFormat,
+        bool LyricsEnabled,
+        bool WordByWordEnabled,
+        bool VolumeBarEnabled,
         bool ShowWifiAndBluetooth,
         string? WeatherCity,
         string? CalendarIcsUrl,
         bool IsClaudeCodeEnabled,
         bool IsCodexEnabled,
-        bool IsGoogleConnected);
+        bool IsGoogleConnected,
+        bool ShowMusicModule = true,
+        bool ShowFocusModule = true,
+        bool ShowTrayModule = true,
+        bool ShowClipsModule = true,
+        bool ShowNoteModule = true,
+        bool ShowAgendaModule = true,
+        bool ShowMailModule = true,
+        int TasksDoneCount = 0);
 }

@@ -133,6 +133,17 @@
       <Setter Property="Height" Value="200" />
       <Setter Property="CornerRadius" Value="0,0,24,24" />
     </Style>
+    <Style Selector="Border#IslandContainer.floating">
+      <Setter Property="CornerRadius" Value="18,18,18,18" />
+    </Style>
+    <Style Selector="Border#IslandContainer.floating.expanded">
+      <Setter Property="CornerRadius" Value="24,24,24,24" />
+    </Style>
+    <Style Selector="Border#IslandContainer.reduced-motion">
+      <Setter Property="Transitions">
+        <Transitions />
+      </Setter>
+    </Style>
 
     <!-- Dark obsidian backing in 3rd form so background text never bleeds through -->
     <Style Selector="Border#ExpandedDarkBacking">
@@ -688,7 +699,7 @@
                 </Grid>
 
                 <!-- 7. FILE TRAY MODULE -->
-                <Grid IsVisible="{Binding IsTrayActive}" ColumnDefinitions="140,*" ColumnSpacing="16">
+                <Grid IsVisible="{Binding IsTrayActive}" ColumnDefinitions="132,*" ColumnSpacing="14">
                   <Border x:Name="TrayDropZone"
                           Grid.Column="0"
                           Height="104"
@@ -705,16 +716,46 @@
                     </StackPanel>
                   </Border>
 
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
-                    <TextBlock Text="Drop files here" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
-                    <TextBlock Text="{Binding TrayStatusText}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="File Tray" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding TrayStatusText}" FontSize="10" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" MaxHeight="56">
+                      <ItemsControl ItemsSource="{Binding TrayFiles}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:TrayFileItem">
+                            <Border Background="#1AFFFFFF"
+                                    CornerRadius="8"
+                                    Padding="8 4"
+                                    Margin="0 0 0 4"
+                                    Cursor="Hand"
+                                    PointerPressed="OnTrayFilePointerPressedAsync">
+                              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="11" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" FontSize="10" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                <Button Grid.Column="2"
+                                        Content="×"
+                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveTrayFileCommand}"
+                                        CommandParameter="{Binding}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="4 0"
+                                        FontSize="11"
+                                        Foreground="#A1A1AA" />
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
                       <Button Command="{Binding RequestPhoneDropCommand}"
                               Background="#FFFFFF"
                               Foreground="#000000"
                               FontWeight="SemiBold"
                               CornerRadius="12"
-                              Padding="12 6"
+                              Padding="10 5"
                               FontSize="11"
                               Cursor="Hand">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -725,7 +766,7 @@
                       <Button Classes="pill-btn" Content="Browse" Command="{Binding BrowseTrayFilesCommand}" />
                       <Button Classes="pill-btn" Content="Clear" Command="{Binding ClearTrayFilesCommand}" />
                     </StackPanel>
-                  </StackPanel>
+                  </Grid>
                 </Grid>
 
                 <!-- 8. CLIPS / CLIPBOARD MODULE -->

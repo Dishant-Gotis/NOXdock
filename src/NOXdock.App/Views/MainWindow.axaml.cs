@@ -36,24 +36,33 @@ public sealed partial class MainWindow : Window
     private const double ProximityBottomDip = 85.0;
 
     private readonly IWindowClickThroughService? _clickThroughService;
+    private readonly IGlobalHotkeyService? _hotkeyService;
+    private readonly IFullscreenDetector? _fullscreenDetector;
     private readonly DispatcherTimer _collapseDebounceTimer;
     private readonly DispatcherTimer _shrinkWindowTimer;
     private readonly DispatcherTimer _hoverPollTimer;
+    private readonly DispatcherTimer _fullscreenPollTimer;
     private int _hoverDwellMs;
     private SettingsWindow? _settingsWindow;
 
     public MainWindowViewModel ViewModel => (MainWindowViewModel)DataContext!;
 
     public MainWindow()
-        : this(new MainWindowViewModel(), null)
+        : this(new MainWindowViewModel(), null, null, null)
     {
     }
 
-    public MainWindow(MainWindowViewModel viewModel, IWindowClickThroughService? clickThroughService = null)
+    public MainWindow(
+        MainWindowViewModel viewModel,
+        IWindowClickThroughService? clickThroughService = null,
+        IGlobalHotkeyService? hotkeyService = null,
+        IFullscreenDetector? fullscreenDetector = null)
     {
         InitializeComponent();
         DataContext = viewModel;
         _clickThroughService = clickThroughService;
+        _hotkeyService = hotkeyService;
+        _fullscreenDetector = fullscreenDetector;
 
         _collapseDebounceTimer = new DispatcherTimer
         {
@@ -73,6 +82,12 @@ public sealed partial class MainWindow : Window
         };
         _hoverPollTimer.Tick += OnHoverPollTick;
 
+        _fullscreenPollTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _fullscreenPollTimer.Tick += OnFullscreenPollTick;
+
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.Settings.PropertyChanged += OnSettingsPropertyChanged;
         viewModel.OpenSettingsRequested += OnOpenSettingsRequested;
@@ -85,8 +100,18 @@ public sealed partial class MainWindow : Window
 
         Loaded += (_, _) =>
         {
+            ApplyPersonalizationStyles();
             ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
             SyncClickThroughState();
+            RegisterGlobalHotkeys();
+            SyncFullscreenMonitor();
+            Screens.Changed += OnScreensChanged;
+        };
+        Closed += (_, _) =>
+        {
+            Screens.Changed -= OnScreensChanged;
+            _fullscreenPollTimer.Stop();
+            _hotkeyService?.Dispose();
         };
         Deactivated += OnWindowDeactivated;
     }
@@ -181,6 +206,137 @@ public sealed partial class MainWindow : Window
         {
             SyncClickThroughState();
         }
+        else if (e.PropertyName is nameof(SettingsViewModel.HotkeyToggle) or nameof(SettingsViewModel.HotkeyTuck))
+        {
+            RegisterGlobalHotkeys();
+        }
+        else if (e.PropertyName == nameof(SettingsViewModel.GameModeEnabled))
+        {
+            SyncFullscreenMonitor();
+        }
+        else if (e.PropertyName is nameof(SettingsViewModel.IslandSize)
+            or nameof(SettingsViewModel.IslandStyle)
+            or nameof(SettingsViewModel.IslandMaterial)
+            or nameof(SettingsViewModel.SeeThroughPercent)
+            or nameof(SettingsViewModel.AppAnimationsEnabled))
+        {
+            ApplyPersonalizationStyles();
+            ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
+        }
+    }
+
+    private void RegisterGlobalHotkeys()
+    {
+        nint hwnd = GetNativeHandle();
+        if (_hotkeyService is null || hwnd == 0)
+        {
+            return;
+        }
+
+        _hotkeyService.ToggleHotkeyPressed -= OnToggleHotkeyPressed;
+        _hotkeyService.TuckHotkeyPressed -= OnTuckHotkeyPressed;
+        _hotkeyService.ToggleHotkeyPressed += OnToggleHotkeyPressed;
+        _hotkeyService.TuckHotkeyPressed += OnTuckHotkeyPressed;
+        _hotkeyService.RegisterHotkeys(hwnd, ViewModel.Settings.HotkeyToggle, ViewModel.Settings.HotkeyTuck);
+    }
+
+    private void OnToggleHotkeyPressed() =>
+        Dispatcher.UIThread.Post(ViewModel.ToggleExpanded);
+
+    private void OnTuckHotkeyPressed() =>
+        Dispatcher.UIThread.Post(() => ViewModel.IsCursorNearNotch = !ViewModel.IsCursorNearNotch);
+
+    private void SyncFullscreenMonitor()
+    {
+        if (_fullscreenDetector is null)
+        {
+            return;
+        }
+
+        if (ViewModel.Settings.GameModeEnabled)
+        {
+            _fullscreenPollTimer.Start();
+        }
+        else
+        {
+            _fullscreenPollTimer.Stop();
+            if (ViewModel.IsSuspended)
+            {
+                ViewModel.ResumeFromFullscreen();
+                IsVisible = true;
+            }
+        }
+    }
+
+    private void OnFullscreenPollTick(object? sender, EventArgs e)
+    {
+        if (_fullscreenDetector is null || !ViewModel.Settings.GameModeEnabled)
+        {
+            return;
+        }
+
+        nint hwnd = GetNativeHandle();
+        if (hwnd == 0)
+        {
+            return;
+        }
+
+        bool isFullscreen = _fullscreenDetector.IsForegroundFullscreen(hwnd);
+        if (isFullscreen && !ViewModel.IsSuspended)
+        {
+            ViewModel.SuspendForFullscreen();
+            IsVisible = false;
+        }
+        else if (!isFullscreen && ViewModel.IsSuspended)
+        {
+            IsVisible = true;
+            ViewModel.ResumeFromFullscreen();
+        }
+    }
+
+    private void OnScreensChanged(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() => ApplyWindowBounds(isExpanded: ViewModel.IsExpanded));
+
+    private void ApplyPersonalizationStyles()
+    {
+        bool isFloating = string.Equals(ViewModel.Settings.IslandStyle, "Floating", StringComparison.OrdinalIgnoreCase);
+        bool reducedMotion = !ViewModel.Settings.AppAnimationsEnabled;
+
+        IslandContainer.Classes.Set("floating", isFloating);
+        IslandContainer.Classes.Set("reduced-motion", reducedMotion);
+
+        double clampedSeeThrough = Math.Clamp(ViewModel.Settings.SeeThroughPercent, 0, 80);
+        IslandContainer.Opacity = 1.0 - (clampedSeeThrough / 100.0 * 0.70);
+    }
+
+    private async void OnTrayFilePointerPressedAsync(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Control { DataContext: TrayFileItem item } || !File.Exists(item.FullPath))
+        {
+            return;
+        }
+
+        if (e.ClickCount >= 2)
+        {
+            ViewModel.OpenTrayFileCommand.Execute(item);
+            return;
+        }
+
+        var topLevel = GetTopLevel(this);
+        if (topLevel?.StorageProvider is null)
+        {
+            return;
+        }
+
+        var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(item.FullPath);
+        if (storageFile is null)
+        {
+            return;
+        }
+
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateFile(storageFile));
+        _ = await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Copy);
     }
 
     private void SyncClickThroughState()
@@ -403,6 +559,13 @@ public sealed partial class MainWindow : Window
 
     private void ApplyWindowBounds(bool isExpanded)
     {
+        double sizeScale = ViewModel.Settings.IslandSize switch
+        {
+            "Compact" => 0.88,
+            "Large" => 1.12,
+            _ => 1.0
+        };
+
         double targetWidth;
         double targetHeight;
 
@@ -418,8 +581,9 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            targetWidth = ViewModel.ShowNotchMedia ? CollapsedMediaWidthDip : CollapsedWidthDip;
-            targetHeight = CollapsedHeightDip;
+            double baseCollapsedW = ViewModel.ShowNotchMedia ? CollapsedMediaWidthDip : CollapsedWidthDip;
+            targetWidth = Math.Round(baseCollapsedW * sizeScale);
+            targetHeight = Math.Round(CollapsedHeightDip * sizeScale);
         }
 
         Width = targetWidth;
@@ -455,7 +619,10 @@ public sealed partial class MainWindow : Window
         double scaling = RenderScaling > 0 ? RenderScaling : 1.0;
         int widthPx = (int)Math.Round(targetWidthDip * scaling);
         int targetX = screen.WorkingArea.X + ((screen.WorkingArea.Width - widthPx) / 2);
-        int targetY = screen.WorkingArea.Y;
+        int floatingOffsetPx = string.Equals(ViewModel.Settings.IslandStyle, "Floating", StringComparison.OrdinalIgnoreCase)
+            ? (int)Math.Round(8.0 * scaling)
+            : 0;
+        int targetY = screen.WorkingArea.Y + floatingOffsetPx;
 
         Position = new PixelPoint(targetX, targetY);
     }

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -7,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NOXdock.Core.Media;
 using NOXdock.Core.Shell;
+using NOXdock.Infrastructure.Persistence;
 
 namespace NOXdock.App.ViewModels;
 
@@ -20,6 +22,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IMediaSessionProvider? _mediaSessionProvider;
     private readonly IAudioMeterProvider? _audioMeterProvider;
     private readonly DispatcherTimer? _clockTimer;
+    private readonly IslandShellCoordinator _shellCoordinator = new();
     private byte[]? _lastThumbnailBytes;
 
     public SettingsViewModel Settings { get; }
@@ -32,12 +35,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExpanded))]
+    [NotifyPropertyChangedFor(nameof(IsSuspended))]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
     [NotifyPropertyChangedFor(nameof(ShowNotchMedia))]
     [NotifyPropertyChangedFor(nameof(ShowTwinDots))]
     public partial IslandShellState ShellState { get; set; } = IslandShellState.Collapsed;
 
-    public bool IsExpanded => ShellState != IslandShellState.Collapsed;
+    public bool IsExpanded => ShellState is IslandShellState.ExpandedHome or IslandShellState.ExpandedModule;
+
+    public bool IsSuspended => ShellState == IslandShellState.Suspended;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTucked))]
@@ -473,7 +479,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public void Expand()
     {
-        ShellState = ActiveModuleId == "home" ? IslandShellState.ExpandedHome : IslandShellState.ExpandedModule;
+        _shellCoordinator.ExpandModule(ActiveModuleId);
+        ShellState = _shellCoordinator.CurrentState;
         StatusSummary = $"Shell state: {ShellState}";
     }
 
@@ -482,8 +489,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         IsQuickMenuOpen = false;
         IsHoveringNotch = false;
-        ShellState = IslandShellState.Collapsed;
+        _shellCoordinator.Collapse();
+        ShellState = _shellCoordinator.CurrentState;
         StatusSummary = "Shell state: Collapsed";
+    }
+
+    public void SuspendForFullscreen()
+    {
+        _shellCoordinator.Suspend();
+        ShellState = _shellCoordinator.CurrentState;
+    }
+
+    public void ResumeFromFullscreen()
+    {
+        _shellCoordinator.Resume();
+        ShellState = _shellCoordinator.CurrentState;
     }
 
     [RelayCommand]
@@ -537,7 +557,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void CheckUpdates() => QuickStatusBanner = "NOXdock v0.0.5 is up to date.";
+    public void CheckUpdates() => QuickStatusBanner = $"NOXdock {SettingsViewModel.AppVersionText} is up to date.";
 
     [RelayCommand]
     public void FoldIn() => Collapse();
@@ -830,6 +850,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ChatReplyText = $"Robo: Ready to help with \"{prompt}\". Connect Claude Code or Codex in Settings for live agent sessions.";
     }
 
+    [RelayCommand]
+    public static void OpenTrayFile(TrayFileItem? item)
+    {
+        if (item is null || !File.Exists(item.FullPath))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(item.FullPath) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private static string FormatMinSec(int totalSeconds)
     {
         int mins = totalSeconds / 60;
@@ -843,4 +880,76 @@ public sealed partial class MainWindowViewModel : ObservableObject
         < 1024 * 1024 => $"{bytes / 1024.0:F1} KB",
         _ => $"{bytes / (1024.0 * 1024.0):F1} MB"
     };
+
+    public void LoadStateFromDisk()
+    {
+        var dto = AtomicJsonFileStore.Load<PersistedStateDto>(GetStateFilePath());
+        if (dto is null)
+        {
+            return;
+        }
+
+        if (dto.TrayFilePaths is { Count: > 0 })
+        {
+            AddTrayFiles(dto.TrayFilePaths.Where(File.Exists));
+        }
+
+        if (!string.IsNullOrEmpty(dto.NoteText))
+        {
+            NoteText = dto.NoteText;
+        }
+
+        if (dto.FocusDurationMinutes > 0)
+        {
+            SetFocusMinutes(dto.FocusDurationMinutes.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.ActiveFocusMode))
+        {
+            ActiveFocusMode = dto.ActiveFocusMode;
+        }
+
+        if (dto.AgendaEvents is { Count: > 0 })
+        {
+            AgendaEvents.Clear();
+            foreach (var ev in dto.AgendaEvents)
+            {
+                AgendaEvents.Add(new AgendaEventItem(ev.TimeLabel, ev.Title));
+            }
+
+            AgendaHeaderText = $"{AgendaEvents.Count} planned";
+        }
+    }
+
+    public void SaveStateToDisk()
+    {
+        try
+        {
+            var dto = new PersistedStateDto(
+                SchemaVersion: 1,
+                TrayFilePaths: [.. TrayFiles.Select(f => f.FullPath)],
+                NoteText: NoteText,
+                FocusDurationMinutes: FocusDurationMinutes,
+                ActiveFocusMode: ActiveFocusMode,
+                AgendaEvents: [.. AgendaEvents.Select(a => new PersistedAgendaEvent(a.TimeLabel, a.Title))]);
+
+            AtomicJsonFileStore.SaveAtomic(GetStateFilePath(), dto);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static string GetStateFilePath() =>
+        Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "state.json");
+
+    private sealed record PersistedAgendaEvent(string TimeLabel, string Title);
+
+    private sealed record PersistedStateDto(
+        int SchemaVersion,
+        List<string>? TrayFilePaths,
+        string? NoteText,
+        int FocusDurationMinutes,
+        string? ActiveFocusMode,
+        List<PersistedAgendaEvent>? AgendaEvents);
 }

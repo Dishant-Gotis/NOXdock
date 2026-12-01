@@ -57,8 +57,9 @@ NOXdock fixes both:
 
 - **Live Windows Media (GSMTC)** — Hooks directly into `GlobalSystemMediaTransportControlsSessionManager` so Spotify, Chrome, Edge, YouTube, etc. show up automatically with album art, timeline, and Play / Pause / Next / Prev controls.
 - **Real-Time Audio Waveform** — Samples Windows master & stereo peak levels via Core Audio `IAudioMeterInformation` COM at ~30fps. Not a fake CSS loop.
-- **Built-in Micro-Modules** — Home overview, Music player, Focus timer (`0–60` min clickable ruler), Modes (`Work`, `Study`, `Sleep`, `Game`), File Tray (drag-and-drop shelf + file picker), Clips (clipboard capture/copy), Note (`[ ]` auto-checklist), Agenda (Day/Month + quick event add), Chat, Mail, Claude dev card, All Apps launcher, and Quick Menu (`•••`).
-- **Dark Settings App** — Separate settings window (`--settings` or via System Tray) that auto-saves everything locally to `%LocalAppData%\NOXdock\settings.json`.
+- **Built-in Micro-Modules** — Home overview, Music player, Focus timer (`0–60` min clickable ruler), Modes (`Work`, `Study`, `Sleep`, `Game`), File Tray (drag-in, drag-out to Explorer, click-to-open), Clips (clipboard capture/copy), Note (`[ ]` auto-checklist), Agenda (Day/Month + quick event add), Chat, Mail, Claude dev card, All Apps launcher, and Quick Menu (`•••`).
+- **Global Hotkeys, Game Mode & Single-Instance** — Native Win32 `RegisterHotKey` (`Ctrl + Alt + T` toggle, `Ctrl + Alt + H` tuck), fullscreen Game Mode auto-hide, display-change recovery, reduced-motion toggle, and a `Mutex` + Named Pipe single-instance guard.
+- **Dark Settings App & Atomic Persistence** — Separate settings window (`--settings` or via System Tray) with section search, Attached/Floating styles, Compact/Normal/Large sizing, transparency slider, module toggles, and crash-safe atomic JSON persistence (`%LocalAppData%\NOXdock\settings.json` & `state.json`).
 - **Proper Installer + Uninstaller** — Single self-contained `NOXdock-setup.exe` (no extra .NET runtime install needed), Start Menu & Desktop shortcuts, optional launch on startup, and a clean Uninstall wizard that asks whether to **keep your saved settings** or **nuke everything**.
 
 ---

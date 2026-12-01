@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\noxdock-icon.png" />
+    <AvaloniaResource Include="Assets\noxdock-lockup.png" />
     <AvaloniaResource Include="Assets\noxdock.ico" />
   </ItemGroup>
 

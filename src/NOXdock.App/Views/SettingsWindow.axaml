@@ -60,8 +60,8 @@
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4 4 4 16">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
             <Image Source="avares://NOXdock.App/Assets/noxdock-icon.png"
-                   Width="38"
-                   Height="40"
+                   Width="44"
+                   Height="32"
                    Stretch="Uniform" />
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="NOXdock" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" />
@@ -149,7 +149,7 @@
         <StackPanel Spacing="16" MaxWidth="740" HorizontalAlignment="Left">
 
           <!-- HOME SECTION -->
-          <StackPanel Spacing="16" IsVisible="{Binding ActiveSection, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="16" IsVisible="{Binding IsHomeSectionVisible}">
             <Border Classes="settings-card">
               <StackPanel Spacing="12">
                 <TextBlock Text="{Binding UserGreeting}" FontSize="20" FontWeight="SemiBold" />
@@ -198,7 +198,7 @@
           </StackPanel>
 
           <!-- CONNECTIONS & AI -->
-          <Border Classes="settings-card">
+          <Border Classes="settings-card" IsVisible="{Binding IsConnectionsSectionVisible}">
             <StackPanel Spacing="14">
               <TextBlock Text="CONNECTIONS &amp; AI BRIDGES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
 
@@ -233,10 +233,179 @@
             </StackPanel>
           </Border>
 
+          <!-- AI & CHAT SECTION -->
+          <Border Classes="settings-card" IsVisible="{Binding IsAiSectionVisible}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="AI &amp; CHAT BRIDGE" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="Manage local Named Pipe &amp; MCP hook integrations for Antigravity, Claude Code, and Codex CLI." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Claude Code live monitoring" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsClaudeCodeEnabled}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Codex CLI live monitoring" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsCodexEnabled}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- APPS / MODULES SECTION -->
+          <Border Classes="settings-card" IsVisible="{Binding IsAppsSectionVisible}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="ISLAND MODULES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Music &amp; Live Waveform" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMusicModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Focus Timer &amp; Modes" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowFocusModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="File Tray (Drag &amp; Drop)" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowTrayModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Clipboard History" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowClipsModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Scratchpad Notes" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowNoteModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Agenda Timeline" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowAgendaModule}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Mail Unread Badge" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMailModule}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- ROBO & WARDROBE SECTION -->
+          <Border Classes="settings-card" IsVisible="{Binding IsRoboSectionVisible}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="ROBO &amp; RESTING NOTCH SLOTS" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Robo's eyes" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="Twin status dots centered in the resting notch." FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowRobosEyes}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Left of Robo" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding LeftOfRobo, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Nothing" Command="{Binding SetLeftOfRoboCommand}" CommandParameter="Nothing" />
+                  <Button Classes="chip-btn" Content="Time" Command="{Binding SetLeftOfRoboCommand}" CommandParameter="Time" />
+                  <Button Classes="chip-btn" Content="Media" Command="{Binding SetLeftOfRoboCommand}" CommandParameter="Media" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Right of Robo" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding RightOfRobo, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Nothing" Command="{Binding SetRightOfRoboCommand}" CommandParameter="Nothing" />
+                  <Button Classes="chip-btn" Content="Battery" Command="{Binding SetRightOfRoboCommand}" CommandParameter="Battery" />
+                  <Button Classes="chip-btn" Content="Waveform" Command="{Binding SetRightOfRoboCommand}" CommandParameter="Waveform" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- ACCOUNT SECTION -->
+          <Border Classes="settings-card" IsVisible="{Binding IsAccountSectionVisible}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="LOCAL PROFILE" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="{Binding UserGreeting}" FontSize="15" FontWeight="SemiBold" />
+              <TextBlock Text="All settings and state stay strictly local on your Windows user account." FontSize="12" Foreground="#A1A1AA" />
+            </StackPanel>
+          </Border>
+
+          <!-- NOTIFICATIONS & FOCUS GUARD & NEWS -->
+          <Border Classes="settings-card" IsVisible="{Binding IsNotificationsSectionVisible}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="NOTIFICATIONS" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="Opt-in Windows notification listener &amp; non-focus-stealing Peek banners." FontSize="12" Foreground="#A1A1AA" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Confetti celebrations" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ConfettiEnabled}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="settings-card" IsVisible="{Binding IsFocusGuardSectionVisible}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="FOCUS GUARD" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="Keeps you locked in during Focus timer sessions." FontSize="12" Foreground="#A1A1AA" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Auto-hide during fullscreen games" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding GameModeEnabled}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="settings-card" IsVisible="{Binding IsNewsSectionVisible}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="RELEASE NOTES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="{Binding AppVersionText, StringFormat='NOXdock {0}'}" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Includes Win32 SetWindowRgn tucked click-through, global hotkeys, fullscreen Game Mode auto-hide, atomic settings/state persistence, and tray drag-out." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
           <!-- ISLAND LOOK & BEHAVIOUR -->
-          <Border Classes="settings-card">
+          <Border Classes="settings-card" IsVisible="{Binding IsIslandSectionVisible}">
             <StackPanel Spacing="14">
               <TextBlock Text="ISLAND LOOK &amp; BEHAVIOUR" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Island size" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding IslandSize, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Compact" Command="{Binding SetIslandSizeCommand}" CommandParameter="Compact" />
+                  <Button Classes="chip-btn" Content="Normal" Command="{Binding SetIslandSizeCommand}" CommandParameter="Normal" />
+                  <Button Classes="chip-btn" Content="Large" Command="{Binding SetIslandSizeCommand}" CommandParameter="Large" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Island style" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding IslandStyle, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Attached" Command="{Binding SetIslandStyleCommand}" CommandParameter="Attached" />
+                  <Button Classes="chip-btn" Content="Floating" Command="{Binding SetIslandStyleCommand}" CommandParameter="Floating" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Material" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding IslandMaterial, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Black" Command="{Binding SetIslandMaterialCommand}" CommandParameter="Black" />
+                  <Button Classes="chip-btn" Content="Colour glass" Command="{Binding SetIslandMaterialCommand}" CommandParameter="Colour glass" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,200">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="See-through transparency" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding SeeThroughPercent, StringFormat='{}{0:F0}%'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <Slider Grid.Column="1" Minimum="0" Maximum="80" Value="{Binding SeeThroughPercent}" VerticalAlignment="Center" />
+              </Grid>
 
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2">
@@ -277,6 +446,16 @@
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowWifiAndBluetooth}" />
               </Grid>
 
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Show lyrics bar" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LyricsEnabled}" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Show volume bar" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding VolumeBarEnabled}" />
+              </Grid>
+
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <StackPanel Grid.Column="0" Spacing="2">
                   <TextBlock Text="Weather" FontSize="13" FontWeight="SemiBold" />
@@ -297,8 +476,8 @@
             </StackPanel>
           </Border>
 
-          <!-- GENERAL & LANGUAGE -->
-          <Border Classes="settings-card">
+          <!-- GENERAL & PERFORMANCE -->
+          <Border Classes="settings-card" IsVisible="{Binding IsGeneralSectionVisible}">
             <StackPanel Spacing="14">
               <TextBlock Text="GENERAL &amp; PERFORMANCE" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
 
@@ -316,19 +495,53 @@
 
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Animation speed" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding SpeedMode, StringFormat='Current: {0}'}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="chip-btn" Content="Fast" Command="{Binding SetSpeedModeCommand}" CommandParameter="Fast" />
+                  <Button Classes="chip-btn" Content="Normal" Command="{Binding SetSpeedModeCommand}" CommandParameter="Normal" />
+                  <Button Classes="chip-btn" Content="Slow" Command="{Binding SetSpeedModeCommand}" CommandParameter="Slow" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="App animations (disable for Reduced Motion)" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="Smooth morph transitions when expanding or collapsing." FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AppAnimationsEnabled}" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
                   <TextBlock Text="Game mode" FontSize="13" FontWeight="SemiBold" />
                   <TextBlock Text="Hide the island while a fullscreen game or video runs." FontSize="11" Foreground="#71717A" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding GameModeEnabled}" />
               </Grid>
 
-              <Grid ColumnDefinitions="*,Auto">
+              <Grid ColumnDefinitions="*,140,140,Auto" ColumnSpacing="8">
                 <StackPanel Grid.Column="0" Spacing="2">
                   <TextBlock Text="Keyboard shortcuts" FontSize="13" FontWeight="SemiBold" />
-                  <TextBlock Text="Ctrl + Alt + T (Open), Ctrl + Alt + H (Tuck)" FontSize="11" Foreground="#71717A" />
+                  <TextBlock Text="Global Open/Toggle and Tuck hotkeys." FontSize="11" Foreground="#71717A" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="chip-btn" Content="Reset" Command="{Binding ResetShortcutsCommand}" />
+                <TextBox Grid.Column="1" Text="{Binding HotkeyToggle}" PlaceholderText="Toggle" />
+                <TextBox Grid.Column="2" Text="{Binding HotkeyTuck}" PlaceholderText="Tuck" />
+                <Button Grid.Column="3" Classes="chip-btn" Content="Reset" Command="{Binding ResetShortcutsCommand}" />
               </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- SUPPORT & DIAGNOSTICS -->
+          <Border Classes="settings-card" IsVisible="{Binding IsSupportSectionVisible}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="DIAGNOSTICS &amp; SUPPORT" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+              <TextBlock Text="{Binding AppVersionText, StringFormat='Version: {0}'}" FontSize="12" Foreground="#D4D4D8" />
+              <TextBlock Text="{Binding SettingsFilePath, StringFormat='Settings: {0}'}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding StateFilePath, StringFormat='State: {0}'}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding LogFilePath, StringFormat='Logs: {0}'}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+              <Button Classes="chip-btn" Content="Reset all settings to defaults" Command="{Binding ResetAllSettingsCommand}" HorizontalAlignment="Left" />
             </StackPanel>
           </Border>
 
