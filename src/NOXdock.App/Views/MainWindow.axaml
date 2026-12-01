@@ -507,21 +507,26 @@
                   <Border Background="#18FFFFFF" BorderBrush="#2DFFFFFF" BorderThickness="1" CornerRadius="12" Padding="12 10">
                     <Grid ColumnDefinitions="*,Auto">
                       <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="{Binding ClaudeCodeStatusTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
-                        <TextBlock Text="{Binding ClaudeCodeStatusSubtitle}" FontSize="11" Foreground="#A1A1AA" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusSubtitle}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <Button Grid.Column="1"
-                              Content="Connect in NOXdock"
-                              Command="{Binding OpenSettingsCommand}"
-                              CommandParameter="Connections"
-                              Background="#C5EB7C"
-                              Foreground="#09090B"
-                              FontWeight="SemiBold"
-                              FontSize="11"
-                              CornerRadius="12"
-                              Padding="12 6"
-                              VerticalAlignment="Center"
-                              Cursor="Hand" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Content="Connect"
+                                Command="{Binding ConnectClaudeDirectCommand}"
+                                Background="#C5EB7C"
+                                Foreground="#09090B"
+                                FontWeight="SemiBold"
+                                FontSize="11"
+                                CornerRadius="12"
+                                Padding="12 6"
+                                Cursor="Hand" />
+                        <Button Classes="pill-btn"
+                                Content="Settings"
+                                Command="{Binding OpenSettingsCommand}"
+                                CommandParameter="Connections"
+                                FontSize="11"
+                                Padding="10 6" />
+                      </StackPanel>
                     </Grid>
                   </Border>
 

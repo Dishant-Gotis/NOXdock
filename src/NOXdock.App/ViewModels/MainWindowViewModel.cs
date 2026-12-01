@@ -391,7 +391,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(ShowTwinDots));
             }
+            else if (e.PropertyName == nameof(SettingsViewModel.IsClaudeCodeEnabled))
+            {
+                SyncClaudeStatusText();
+            }
         };
+
+        SyncClaudeStatusText();
 
         UpdateClock();
         UpdateFocusDisplays();
@@ -1165,6 +1171,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             int elapsed = Math.Max(0, (int)(_timeProvider.GetLocalNow() - started).TotalSeconds);
             CallDurationText = FormatMinSec(elapsed);
+        }
+    }
+
+    [RelayCommand]
+    public async Task ConnectClaudeDirectAsync()
+    {
+        if (!Settings.IsClaudeCodeEnabled)
+        {
+            Settings.InstallClaudeHook();
+            SyncClaudeStatusText();
+            return;
+        }
+
+        await Settings.TestAgentHandshakeAsync();
+    }
+
+    private void SyncClaudeStatusText()
+    {
+        if (Settings.IsClaudeCodeEnabled)
+        {
+            ClaudeCodeStatusTitle = "Claude Code connected · Listening";
+            ClaudeCodeStatusSubtitle = Settings.ClaudeBridgeStatusText;
+        }
+        else
+        {
+            ClaudeCodeStatusTitle = "See right away what Claude Code is doing";
+            ClaudeCodeStatusSubtitle = "Working, a question, done or an error: NOXdock shows it live.";
         }
     }
 

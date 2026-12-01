@@ -3,6 +3,7 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NOXdock.Core.Updates;
+using NOXdock.Infrastructure.Developers;
 using NOXdock.Infrastructure.Persistence;
 
 namespace NOXdock.App.ViewModels;
@@ -192,6 +193,9 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     [ObservableProperty]
     public partial string UpdateStatusText { get; set; } = "Click Check for Updates to check GitHub Releases.";
 
+    [ObservableProperty]
+    public partial string ClaudeBridgeStatusText { get; set; } = "Hook not installed (~/.claude/settings.json)";
+
     public static string AppVersionText =>
         Assembly.GetExecutingAssembly().GetName().Version is { } v
             ? $"v{v.Major}.{v.Minor}.{v.Build}"
@@ -231,13 +235,66 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     }
 
     [RelayCommand]
-    public void ToggleClaudeCode()
+    public void ToggleClaudeCode() => IsClaudeCodeEnabled = !IsClaudeCodeEnabled;
+
+    partial void OnIsClaudeCodeEnabledChanged(bool value)
     {
-        IsClaudeCodeEnabled = !IsClaudeCodeEnabled;
-        StatusBanner = IsClaudeCodeEnabled
-            ? "Claude Code bridge enabled."
-            : "Claude Code bridge disabled.";
+        if (_isLoading)
+        {
+            RefreshClaudeBridgeStatus();
+            return;
+        }
+
+        if (value)
+        {
+            bool installed = AgentHookInstaller.InstallClaudeHook();
+            ClaudeBridgeStatusText = installed
+                ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
+                : "Claude Code bridge listening on Named Pipe";
+            StatusBanner = ClaudeBridgeStatusText;
+        }
+        else
+        {
+            AgentHookInstaller.RemoveClaudeHook();
+            ClaudeBridgeStatusText = "Claude Code hook removed";
+            StatusBanner = ClaudeBridgeStatusText;
+        }
     }
+
+    [RelayCommand]
+    public void InstallClaudeHook()
+    {
+        if (!IsClaudeCodeEnabled)
+        {
+            IsClaudeCodeEnabled = true;
+            return;
+        }
+
+        bool installed = AgentHookInstaller.InstallClaudeHook();
+        ClaudeBridgeStatusText = installed
+            ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
+            : "Could not write ~/.claude/settings.json";
+        StatusBanner = ClaudeBridgeStatusText;
+    }
+
+    [RelayCommand]
+    public async Task TestAgentHandshakeAsync()
+    {
+        StatusBanner = "Sending test approval request to NOXdock notch...";
+        var decision = await NamedPipeDeveloperBridge.SendBridgeRequestAsync(
+            null,
+            "approval",
+            "Claude Code",
+            "Test connection: Allow NOXdock handshake?");
+        StatusBanner = $"Handshake result: {decision.Decision}" + (string.IsNullOrWhiteSpace(decision.ReplyText) ? string.Empty : $" ({decision.ReplyText})");
+    }
+
+    private void RefreshClaudeBridgeStatus() =>
+        ClaudeBridgeStatusText = AgentHookInstaller.IsClaudeHookInstalled()
+            ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
+            : IsClaudeCodeEnabled
+                ? "Named Pipe listening (click Install Hook to wire ~/.claude/settings.json)"
+                : "Hook not installed (~/.claude/settings.json)";
 
     [RelayCommand]
     public void ToggleCodex()
@@ -518,6 +575,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
             ShowAgendaModule = dto.ShowAgendaModule;
             ShowMailModule = dto.ShowMailModule;
             TasksDoneCount = dto.TasksDoneCount;
+            RefreshClaudeBridgeStatus();
         }
         finally
         {
@@ -538,7 +596,8 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
                 and not nameof(IsCheckingForUpdate)
                 and not nameof(IsDownloadingUpdate)
                 and not nameof(UpdateProgressPercent)
-                and not nameof(UpdateStatusText))
+                and not nameof(UpdateStatusText)
+                and not nameof(ClaudeBridgeStatusText))
         {
             SaveToDisk();
         }

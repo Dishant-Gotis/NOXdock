@@ -96,4 +96,26 @@ public sealed class PersistenceAndLoggingTests
         Assert.Equal("allow", decision.Decision);
         Assert.Equal("Looks good", decision.ReplyText);
     }
+
+    [Fact]
+    public void AgentHookInstaller_InstallsAndRemovesClaudeHookCleanly()
+    {
+        string tempProfile = Path.Combine(Path.GetTempPath(), $"noxdock-claude-{Guid.NewGuid():N}");
+        try
+        {
+            Assert.False(AgentHookInstaller.IsClaudeHookInstalled(tempProfile));
+            Assert.True(AgentHookInstaller.InstallClaudeHook(@"C:\Apps\NOXdock.App.exe", tempProfile));
+            Assert.True(AgentHookInstaller.IsClaudeHookInstalled(tempProfile));
+
+            AgentHookInstaller.RemoveClaudeHook(tempProfile);
+            Assert.False(AgentHookInstaller.IsClaudeHookInstalled(tempProfile));
+        }
+        finally
+        {
+            if (Directory.Exists(tempProfile))
+            {
+                Directory.Delete(tempProfile, recursive: true);
+            }
+        }
+    }
 }

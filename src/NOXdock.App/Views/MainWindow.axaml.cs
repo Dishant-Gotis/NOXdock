@@ -533,6 +533,7 @@ public sealed partial class MainWindow : Window
     {
         if (_settingsWindow is { IsVisible: true })
         {
+            _settingsWindow.WindowState = WindowState.Normal;
             _settingsWindow.Activate();
             return;
         }
@@ -540,6 +541,7 @@ public sealed partial class MainWindow : Window
         _settingsWindow = new SettingsWindow(ViewModel.Settings);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
+        _settingsWindow.Activate();
     }
 
     private static void OnQuitRequested()
