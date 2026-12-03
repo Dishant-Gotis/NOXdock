@@ -1317,7 +1317,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             if (isWorking)
             {
-                _developerActiveExpiresAt = _timeProvider.GetLocalNow().AddSeconds(12);
+                _developerActiveExpiresAt = _timeProvider.GetLocalNow().AddSeconds(30);
                 IsDeveloperActive = true;
                 HomeAiTitle = shortAgent;
                 HomeAiSubtitle = DeveloperNotchStatusLabel;

@@ -163,5 +163,24 @@ public sealed class PersistenceAndLoggingTests
             {"type":"PLANNER_RESPONSE","status":"DONE","output_tokens":95}
             """);
         Assert.Contains("Done", lastSession.Status, StringComparison.Ordinal);
+
+        // Open turn stays continuously active across empty polls until final Done/Stop.
+        List<Core.Developers.DeveloperAgentSession> events = [];
+        using var continuityWatcher = new ClaudeSessionTranscriptWatcher(
+            events.Add,
+            _ => { },
+            Path.Combine(Path.GetTempPath(), $"noxdock-none-{Guid.NewGuid():N}"));
+
+        continuityWatcher.ProcessAntigravityTranscriptLine(/*lang=json,strict*/ """{"type":"USER_INPUT"}""");
+        continuityWatcher.PollTranscript();
+        continuityWatcher.PollTranscript();
+
+        Assert.DoesNotContain(events, s => s.Status.Contains("Idle", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Working", events[^1].Status, StringComparison.Ordinal);
+
+        continuityWatcher.NotifyBridgeActivity(new Core.Developers.DeveloperAgentSession(
+            "hook-1", "Claude Code", "Done", "Finished turn", DateTimeOffset.Now));
+        continuityWatcher.ProcessTranscriptLine(/*lang=json,strict*/ """{"type":"user"}""");
+        Assert.Equal("Claude Code", events[^1].AgentName);
     }
 }

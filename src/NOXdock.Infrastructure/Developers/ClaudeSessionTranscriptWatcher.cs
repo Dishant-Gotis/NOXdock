@@ -6,11 +6,16 @@ namespace NOXdock.Infrastructure.Developers;
 
 /// <summary>
 /// Tails Claude Code / Codex / Antigravity IDE JSONL logs and monitors local AI process/DB activity
-/// so live working, thinking, token counts, active tools, and questions appear in real time in NOXdock.
+/// so live working, thinking, token counts, active tools, and questions stay continuously visible
+/// without flickering during multi-step runs.
 /// </summary>
 public sealed class ClaudeSessionTranscriptWatcher : IDisposable
 {
     private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(750);
+    private static readonly TimeSpan _heartbeatInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _turnSafetyTimeout = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan _claudeFinalTextIdleWindow = TimeSpan.FromSeconds(12);
+
     private readonly string _projectsRoot;
     private readonly string _antigravityBrainRoot;
     private readonly string _antigravityConvRoot;
@@ -24,9 +29,16 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
     private string? _trackedAgyFile;
     private long _lastAgyOffset;
     private string? _lastAskedQuestionId;
-    private DateTimeOffset _lastTranscriptEventAt;
     private string? _lastExternalStatusKey;
     private bool _disposed;
+
+    // Continuous turn state prevents notch flicker during multi-second LLM thinking or tool pauses.
+    private string? _activeTurnAgent;
+    private string _activeTurnStatus = "Working...";
+    private string _activeTurnTask = "Processing...";
+    private bool _claudeFinalTextPending;
+    private DateTimeOffset _activeTurnLastEventAt;
+    private DateTimeOffset _lastHeartbeatSentAt;
 
     public ClaudeSessionTranscriptWatcher(
         Action<DeveloperAgentSession> onSession,
@@ -65,6 +77,21 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
         _timer = null;
     }
 
+    public void NotifyBridgeActivity(DeveloperAgentSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Status.Contains("Done", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Contains("Finished turn", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Contains("Idle", StringComparison.OrdinalIgnoreCase))
+        {
+            ClearActiveTurn();
+            return;
+        }
+
+        MarkTurnActive(session.AgentName, session.Status, session.CurrentTask, emitNow: false);
+    }
+
     public void PollTranscript()
     {
         if (_disposed)
@@ -78,18 +105,115 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
             foundUpdate = TryTailLatestClaudeJsonl(_projectsRoot);
         }
 
-        if (_enableProcessAndExternalProbes)
+        if (_enableProcessAndExternalProbes && TryTailLatestAntigravityTranscript())
         {
-            if (TryTailLatestAntigravityTranscript())
-            {
-                foundUpdate = true;
-            }
-
-            if (!foundUpdate && DateTimeOffset.Now - _lastTranscriptEventAt > TimeSpan.FromSeconds(4))
-            {
-                ProbeLiveLocalAiActivity();
-            }
+            foundUpdate = true;
         }
+
+        if (!foundUpdate && MaintainActiveTurnOrExpire())
+        {
+            return;
+        }
+
+        if (!foundUpdate && _enableProcessAndExternalProbes)
+        {
+            ProbeLiveLocalAiActivity();
+        }
+    }
+
+    private bool MaintainActiveTurnOrExpire()
+    {
+        if (_activeTurnAgent is null)
+        {
+            return false;
+        }
+
+        var now = DateTimeOffset.Now;
+        var silentFor = now - _activeTurnLastEventAt;
+
+        if (_claudeFinalTextPending && _activeTurnAgent == "Claude Code" && silentFor >= _claudeFinalTextIdleWindow)
+        {
+            MarkTurnDone("Claude Code", "Done", "Finished responding");
+            return true;
+        }
+
+        if (_enableProcessAndExternalProbes
+            && _activeTurnAgent == "Claude Code"
+            && silentFor >= TimeSpan.FromSeconds(6)
+            && !IsProcessRunning("claude"))
+        {
+            ClearActiveTurn();
+            return false;
+        }
+
+        if (silentFor > _turnSafetyTimeout)
+        {
+            ClearActiveTurn();
+            return false;
+        }
+
+        if (now - _lastHeartbeatSentAt >= _heartbeatInterval)
+        {
+            _lastHeartbeatSentAt = now;
+            _onSession(new DeveloperAgentSession(
+                "live-ai",
+                _activeTurnAgent,
+                _activeTurnStatus,
+                _activeTurnTask,
+                now));
+        }
+
+        return true;
+    }
+
+    private void MarkTurnActive(
+        string agentName,
+        string status,
+        string task,
+        string? thinkingDetail = null,
+        int? tokens = null,
+        bool emitNow = true)
+    {
+        var now = DateTimeOffset.Now;
+        _activeTurnAgent = agentName;
+        _activeTurnStatus = status;
+        _activeTurnTask = task;
+        _claudeFinalTextPending = false;
+        _activeTurnLastEventAt = now;
+        _lastHeartbeatSentAt = now;
+        _lastExternalStatusKey = $"{agentName}-active";
+
+        if (emitNow)
+        {
+            _onSession(new DeveloperAgentSession(
+                agentName.StartsWith("Antigravity", StringComparison.OrdinalIgnoreCase) ? "antigravity-live" : "claude-live",
+                agentName,
+                status,
+                task,
+                now,
+                thinkingDetail,
+                tokens));
+        }
+    }
+
+    private void MarkTurnDone(string agentName, string status, string task, int? tokens = null)
+    {
+        ClearActiveTurn();
+        _lastExternalStatusKey = $"{agentName}-done";
+        _onSession(new DeveloperAgentSession(
+            agentName.StartsWith("Antigravity", StringComparison.OrdinalIgnoreCase) ? "antigravity-live" : "claude-live",
+            agentName,
+            status,
+            task,
+            DateTimeOffset.Now,
+            null,
+            tokens));
+    }
+
+    private void ClearActiveTurn()
+    {
+        _activeTurnAgent = null;
+        _claudeFinalTextPending = false;
     }
 
     private bool TryTailLatestClaudeJsonl(string rootDir)
@@ -102,13 +226,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .FirstOrDefault();
 
-            if (latest is null || !TryReadNewLines(latest, ref _trackedClaudeFile, ref _lastClaudeOffset, ProcessTranscriptLine))
-            {
-                return false;
-            }
-
-            _lastTranscriptEventAt = DateTimeOffset.Now;
-            return true;
+            return latest is not null && TryReadNewLines(latest, ref _trackedClaudeFile, ref _lastClaudeOffset, ProcessTranscriptLine);
         }
         catch (Exception)
         {
@@ -131,19 +249,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .FirstOrDefault();
 
-            if (latest is null)
-            {
-                return false;
-            }
-
-            bool parsed = TryReadNewLines(latest, ref _trackedAgyFile, ref _lastAgyOffset, ProcessAntigravityTranscriptLine);
-            if (parsed)
-            {
-                _lastTranscriptEventAt = DateTimeOffset.Now;
-                return true;
-            }
-
-            return false;
+            return latest is not null && TryReadNewLines(latest, ref _trackedAgyFile, ref _lastAgyOffset, ProcessAntigravityTranscriptLine);
         }
         catch (Exception)
         {
@@ -190,48 +296,49 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
     {
         try
         {
-            // 1. Antigravity IDE live activity via transcript tail age, WAL/SHM/DB, or open turn status
             if (TryProbeAntigravityState(out string agyKey, out string agyStatus, out string agyTask))
             {
                 EmitExternalIfChanged(agyKey, "Antigravity IDE", agyStatus, agyTask);
                 return;
             }
 
-            // 2. Codex CLI / app live WAL or session JSONL activity
             string codexWal = Path.Combine(_codexRoot, "sqlite", "codex.db-wal");
             if (File.Exists(codexWal))
             {
                 double ageSec = (DateTime.UtcNow - File.GetLastWriteTimeUtc(codexWal)).TotalSeconds;
-                if (ageSec <= 10)
+                if (ageSec <= 20)
                 {
                     EmitExternalIfChanged("codex-active", "Codex", "Working...", $"Codex activity detected {ageSec:F0}s ago");
                     return;
                 }
             }
 
-            // 3. Running Claude Code CLI process (lowest priority so idle Claude tabs don't shadow active IDE/Codex)
-            var claudeProcs = Process.GetProcessesByName("claude");
-            try
+            if (IsProcessRunning("claude"))
             {
-                if (claudeProcs.Length > 0)
-                {
-                    EmitExternalIfChanged("claude-proc", "Claude Code", "Session open", "Waiting for next tool event or prompt...");
-                    return;
-                }
-            }
-            finally
-            {
-                foreach (var p in claudeProcs)
-                {
-                    p.Dispose();
-                }
+                EmitExternalIfChanged("claude-proc", "Claude Code", "Session open", "Waiting for next tool event or prompt...");
+                return;
             }
 
-            // 4. Everything is quiet again -> transition to Idle so collapsed notch clears cleanly
             EmitExternalIfChanged("all-idle", "AI Bridge", "Idle", "Connected · Listening for Claude, Antigravity, or Codex");
         }
         catch (Exception)
         {
+        }
+    }
+
+    private static bool IsProcessRunning(string processName)
+    {
+        var procs = Process.GetProcessesByName(processName);
+        try
+        {
+            return procs.Length > 0;
+        }
+        finally
+        {
+            foreach (var p in procs)
+            {
+                p.Dispose();
+            }
         }
     }
 
@@ -280,7 +387,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
         }
 
         double ageSec = (DateTime.UtcNow - newestWriteUtc).TotalSeconds;
-        if (ageSec <= 8)
+        if (ageSec <= 15)
         {
             key = "agy-working";
             status = "Working...";
@@ -317,13 +424,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
 
             if (type == "USER_INPUT")
             {
-                _lastExternalStatusKey = "agy-working";
-                _onSession(new DeveloperAgentSession(
-                    "antigravity-live",
-                    "Antigravity IDE",
-                    "Working...",
-                    "Processing your prompt...",
-                    DateTimeOffset.Now));
+                MarkTurnActive("Antigravity IDE", "Working...", "Processing your prompt...");
                 return;
             }
 
@@ -332,13 +433,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                 string genStatus = string.Equals(status, "RUNNING", StringComparison.OrdinalIgnoreCase)
                     ? "Running command..."
                     : "Thinking...";
-                _lastExternalStatusKey = "agy-working";
-                _onSession(new DeveloperAgentSession(
-                    "antigravity-live",
-                    "Antigravity IDE",
-                    genStatus,
-                    "Executing tool step...",
-                    DateTimeOffset.Now));
+                MarkTurnActive("Antigravity IDE", genStatus, "Executing tool step...");
                 return;
             }
 
@@ -355,42 +450,22 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                 if (!string.IsNullOrWhiteSpace(toolName))
                 {
                     string tokSuffix = tokens.HasValue ? $" · ↓ {tokens.Value} tok" : string.Empty;
-                    _lastExternalStatusKey = "agy-working";
-                    _onSession(new DeveloperAgentSession(
-                        "antigravity-live",
-                        "Antigravity IDE",
-                        $"Running {toolName}{tokSuffix}",
-                        $"Antigravity is calling {toolName}...",
-                        DateTimeOffset.Now,
-                        null,
-                        tokens));
+                    MarkTurnActive("Antigravity IDE", $"Running {toolName}{tokSuffix}", $"Antigravity is calling {toolName}...", tokens: tokens);
                     return;
                 }
 
                 if (string.Equals(status, "DONE", StringComparison.OrdinalIgnoreCase))
                 {
                     string tokSuffix = tokens.HasValue ? $" · {tokens.Value} tok" : string.Empty;
-                    _lastExternalStatusKey = "agy-done";
-                    _onSession(new DeveloperAgentSession(
-                        "antigravity-live",
-                        "Antigravity IDE",
-                        $"Done{tokSuffix}",
-                        "Finished responding",
-                        DateTimeOffset.Now,
-                        null,
-                        tokens));
+                    MarkTurnDone("Antigravity IDE", $"Done{tokSuffix}", "Finished responding", tokens);
                     return;
                 }
 
-                _lastExternalStatusKey = "agy-working";
-                _onSession(new DeveloperAgentSession(
-                    "antigravity-live",
+                MarkTurnActive(
                     "Antigravity IDE",
                     "Thinking...",
                     tokens.HasValue ? $"↓ {tokens.Value} tokens · thinking" : "Generating response...",
-                    DateTimeOffset.Now,
-                    null,
-                    tokens));
+                    tokens: tokens);
             }
         }
         catch (Exception)
@@ -408,13 +483,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
 
             if (type == "user")
             {
-                _lastExternalStatusKey = "claude-working";
-                _onSession(new DeveloperAgentSession(
-                    "claude-live",
-                    "Claude Code",
-                    "Working...",
-                    "Processing your prompt in terminal...",
-                    DateTimeOffset.Now));
+                MarkTurnActive("Claude Code", "Working...", "Processing your prompt in terminal...");
                 return;
             }
 
@@ -447,15 +516,12 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                     }
 
                     string tokLabel = tokens.HasValue ? $"↓ {tokens.Value} tokens · thinking" : "Thinking";
-                    _lastExternalStatusKey = "claude-thinking";
-                    _onSession(new DeveloperAgentSession(
-                        "claude-live",
+                    MarkTurnActive(
                         "Claude Code",
                         $"Thinking ({tokLabel})",
                         string.IsNullOrWhiteSpace(snippet) ? "Reasoning through the task..." : snippet,
-                        DateTimeOffset.Now,
                         snippet,
-                        tokens));
+                        tokens);
                 }
                 else if (bType == "tool_use")
                 {
@@ -471,15 +537,7 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                     }
                     else
                     {
-                        _lastExternalStatusKey = "claude-tool";
-                        _onSession(new DeveloperAgentSession(
-                            "claude-live",
-                            "Claude Code",
-                            $"Running {toolName}",
-                            $"Claude Code is executing {toolName}...",
-                            DateTimeOffset.Now,
-                            null,
-                            tokens));
+                        MarkTurnActive("Claude Code", $"Running {toolName}", $"Claude Code is executing {toolName}...", tokens: tokens);
                     }
                 }
                 else if (bType == "text")
@@ -493,15 +551,8 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
 
                     if (!string.IsNullOrWhiteSpace(preview))
                     {
-                        _lastExternalStatusKey = "claude-done";
-                        _onSession(new DeveloperAgentSession(
-                            "claude-live",
-                            "Claude Code",
-                            "Responding",
-                            preview,
-                            DateTimeOffset.Now,
-                            null,
-                            tokens));
+                        MarkTurnActive("Claude Code", "Responding", preview, tokens: tokens);
+                        _claudeFinalTextPending = true;
                     }
                 }
             }

@@ -159,6 +159,7 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
                         msg.Summary ?? "Working...",
                         DateTimeOffset.Now);
                     _sessions[session.SessionId] = session;
+                    _transcriptWatcher?.NotifyBridgeActivity(session);
                     SessionUpdated?.Invoke(session);
                     await writer.WriteLineAsync(JsonSerializer.Serialize(new DeveloperApprovalDecision(session.SessionId, "ok"), _jsonOptions)).ConfigureAwait(false);
                     return;
@@ -296,8 +297,8 @@ public sealed class NamedPipeDeveloperBridge : IDeveloperActivityProvider
                 string statusText = eventName switch
                 {
                     "UserPromptSubmit" => "Thinking...",
-                    "PostToolUse" => string.IsNullOrWhiteSpace(toolName) ? "Working..." : $"Finished {toolName}",
-                    "Stop" => "Finished turn",
+                    "PostToolUse" => string.IsNullOrWhiteSpace(toolName) ? "Thinking..." : $"Thinking after {toolName}...",
+                    "Stop" => "Done",
                     _ => "Active"
                 };
                 string detail = eventName == "UserPromptSubmit" && root.TryGetProperty("prompt", out var pr)
