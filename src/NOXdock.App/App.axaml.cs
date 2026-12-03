@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using NOXdock.App.ViewModels;
 using NOXdock.App.Views;
 using NOXdock.Infrastructure.DependencyInjection;
+using NOXdock.Infrastructure.Updates;
 using NOXdock.Platform.Windows.DependencyInjection;
 
 namespace NOXdock.App;
@@ -108,6 +109,7 @@ public sealed partial class App : Application
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
+            GitHubReleaseUpdateService.CleanupDownloadedUpdates();
             bool found = await settingsVm.CheckForUpdatesSilentlyAsync().ConfigureAwait(false);
             if (found && _mainViewModel is not null)
             {

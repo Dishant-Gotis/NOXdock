@@ -41,6 +41,40 @@ public sealed class GitHubReleaseUpdateService : IAppUpdateService, IDisposable
         }
     }
 
+    public static string GetUpdatesDirectory() =>
+        Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "updates");
+
+    public static void CleanupDownloadedUpdates(string? updatesDirOverride = null)
+    {
+        string updatesDir = updatesDirOverride ?? GetUpdatesDirectory();
+        if (!Directory.Exists(updatesDir))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(updatesDir))
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            if (!Directory.EnumerateFileSystemEntries(updatesDir).Any())
+            {
+                Directory.Delete(updatesDir, recursive: false);
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     public async Task<bool> DownloadAndLaunchUpdateAsync(
         UpdateCheckResult update,
         IProgress<int>? progress = null,
@@ -52,7 +86,8 @@ public sealed class GitHubReleaseUpdateService : IAppUpdateService, IDisposable
             return false;
         }
 
-        string updatesDir = Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "updates");
+        CleanupDownloadedUpdates();
+        string updatesDir = GetUpdatesDirectory();
         Directory.CreateDirectory(updatesDir);
 
         string safeName = string.IsNullOrWhiteSpace(update.AssetName)

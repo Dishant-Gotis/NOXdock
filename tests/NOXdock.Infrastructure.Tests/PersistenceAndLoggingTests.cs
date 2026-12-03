@@ -183,4 +183,29 @@ public sealed class PersistenceAndLoggingTests
         continuityWatcher.ProcessTranscriptLine(/*lang=json,strict*/ """{"type":"user"}""");
         Assert.Equal("Claude Code", events[^1].AgentName);
     }
+
+    [Fact]
+    public void GitHubReleaseUpdateService_CleanupDownloadedUpdates_DeletesCachedSetupExe()
+    {
+        string tempUpdatesDir = Path.Combine(Path.GetTempPath(), $"noxdock-updates-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempUpdatesDir);
+        try
+        {
+            string fakeExe = Path.Combine(tempUpdatesDir, "NOXdock(v0.1.3)-setup.exe");
+            File.WriteAllText(fakeExe, "dummy");
+            Assert.True(File.Exists(fakeExe));
+
+            GitHubReleaseUpdateService.CleanupDownloadedUpdates(tempUpdatesDir);
+
+            Assert.False(File.Exists(fakeExe));
+            Assert.False(Directory.Exists(tempUpdatesDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempUpdatesDir))
+            {
+                Directory.Delete(tempUpdatesDir, recursive: true);
+            }
+        }
+    }
 }

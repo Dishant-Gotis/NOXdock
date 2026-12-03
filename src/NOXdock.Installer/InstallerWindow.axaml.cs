@@ -78,6 +78,7 @@ public sealed partial class InstallerWindow : Window
                 Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true });
             }
 
+            ScheduleDownloadedUpdaterCleanup();
             Close();
         }
         catch (Exception ex)
@@ -423,6 +424,39 @@ public sealed partial class InstallerWindow : Window
             {
                 File.Delete(path);
             }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static void ScheduleDownloadedUpdaterCleanup()
+    {
+        try
+        {
+            string? selfExe = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(selfExe) || !File.Exists(selfExe))
+            {
+                return;
+            }
+
+            string updatesRoot = Path.GetFullPath(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                AppName,
+                "updates"));
+            string fullSelfPath = Path.GetFullPath(selfExe);
+            if (!fullSelfPath.StartsWith(updatesRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            string cmdArgs = $"/c timeout /t 2 /nobreak > nul & del /f /q \"{fullSelfPath}\"";
+            Process.Start(new ProcessStartInfo("cmd.exe", cmdArgs)
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
         }
         catch (Exception)
         {
