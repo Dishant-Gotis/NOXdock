@@ -266,7 +266,10 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
         if (!string.Equals(trackedPath, file.FullName, StringComparison.OrdinalIgnoreCase))
         {
             trackedPath = file.FullName;
-            lastOffset = Math.Max(0, file.Length - 32768);
+            // Only tail recent lines if the transcript was modified in the last 10s; avoid replaying stale history at boot.
+            lastOffset = DateTime.UtcNow - file.LastWriteTimeUtc <= TimeSpan.FromSeconds(10)
+                ? Math.Max(0, file.Length - 32768)
+                : file.Length;
         }
 
         if (file.Length <= lastOffset)

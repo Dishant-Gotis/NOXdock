@@ -11,7 +11,7 @@ No Electron bloat. No paid paywall. Just a pitch-black pill at the top of your s
 
 <p>
   <a href="https://github.com/Dishant-Gotis/NOXdock/releases/latest">
-    <img src="https://img.shields.io/badge/download-NOXdock--setup.exe-FF5A1F?style=for-the-badge&logo=windows&logoColor=white" alt="Download Installer" />
+    <img src="https://img.shields.io/badge/download-NOXdock(v0.1.3)--setup.exe-FF5A1F?style=for-the-badge&logo=windows&logoColor=white" alt="Download Installer" />
   </a>
   <img src="https://img.shields.io/badge/.NET-10_LTS-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/Avalonia-12.2-8B44AC?style=for-the-badge" alt="Avalonia 12" />
@@ -48,7 +48,7 @@ NOXdock fixes both:
 | Form | Size | When it happens | What it does |
 | :--- | :--- | :--- | :--- |
 | **1st — Tucked Strip** | `140 × 7` | Cursor moves near the top-center | Ducks out of the way + sets a native Win32 `SetWindowRgn` so tabs/buttons underneath stay 100% clickable. |
-| **2nd — Compact Pill** | `220 × 36` *(or `268 × 36` w/ media)* | Default idle state | Shows NOXdock's twin eyes, or live album art + 6-bar Core Audio waveform when music/video is playing. |
+| **2nd — Compact Pill** | `220 × 36` *(or `268 × 36` media / `300 × 36` live AI)* | Default idle / active state | Shows NOXdock's twin eyes, live AI thinking/working badge (`Antigravity`, `Claude`, `Codex`), or album art + 6-bar Core Audio waveform. |
 | **3rd — Control Center** | `620 × 200` | Hover onto the top strip (`240ms` dwell) or click | Smooth `460ms` cubic-bezier morph into the full dashboard with 12+ interactive modules. |
 
 ---
@@ -67,13 +67,13 @@ NOXdock fixes both:
 - **Built-in Micro-Modules** — Home overview, Music player, Focus timer (`0–60` min clickable ruler), Modes (`Work`, `Study`, `Sleep`, `Game`), File Tray (drag-in, drag-out to Explorer, click-to-open), Clips (clipboard capture/copy), Note (`[ ]` auto-checklist), Agenda (Day/Month + quick event add), Chat, Mail, Claude dev card, All Apps launcher, and Quick Menu (`•••`).
 - **Global Hotkeys, Game Mode & Single-Instance** — Native Win32 `RegisterHotKey` (`Ctrl + Alt + T` toggle, `Ctrl + Alt + H` tuck), fullscreen Game Mode auto-hide, display-change recovery, reduced-motion toggle, and a `Mutex` + Named Pipe single-instance guard.
 - **Dark Settings App & Atomic Persistence** — Separate settings window (`--settings` or via System Tray) with section search, Attached/Floating styles, Compact/Normal/Large sizing, transparency slider, module toggles, and crash-safe atomic JSON persistence (`%LocalAppData%\NOXdock\settings.json` & `state.json`).
-- **Proper Installer + Uninstaller** — Single self-contained `NOXdock-setup.exe` (no extra .NET runtime install needed), Start Menu & Desktop shortcuts, optional launch on startup, and a clean Uninstall wizard that asks whether to **keep your saved settings** or **nuke everything**.
+- **Proper Installer + Uninstaller** — Single self-contained `NOXdock(v0.1.3)-setup.exe` (no extra .NET runtime install needed), Start Menu & Desktop shortcuts, optional launch on startup, and a clean Uninstall wizard that asks whether to **keep your saved settings** or **nuke everything**.
 
 ---
 
 ## 📦 Install (takes 10 seconds)
 
-1. Grab **`NOXdock-setup.exe`** from the [**Latest GitHub Release**](https://github.com/Dishant-Gotis/NOXdock/releases/latest).
+1. Grab **`NOXdock(v0.1.3)-setup.exe`** from the [**Latest GitHub Release**](https://github.com/Dishant-Gotis/NOXdock/releases/latest).
 2. Run it — pick your install folder, shortcuts, and whether you want it on Windows startup.
 3. Done. Look at the top-center of your screen (and check your system tray if you want Settings).
 
