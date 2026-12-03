@@ -5,6 +5,8 @@ namespace NOXdock.Core.Shell;
 /// </summary>
 public interface IWindowClickThroughService
 {
+    void HideFromTaskSwitcher(nint windowHandle);
+
     void SetClickThrough(nint windowHandle, bool enabled);
 
     void SetWindowRegion(nint windowHandle, int widthPx, int heightPx);

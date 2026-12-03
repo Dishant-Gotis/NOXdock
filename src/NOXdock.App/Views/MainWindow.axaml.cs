@@ -102,6 +102,7 @@ public sealed partial class MainWindow : Window
 
         Loaded += (_, _) =>
         {
+            _clickThroughService?.HideFromTaskSwitcher(GetNativeHandle());
             ApplyPersonalizationStyles();
             ApplyWindowBounds(isExpanded: ViewModel.IsExpanded);
             SyncClickThroughState();
@@ -116,6 +117,12 @@ public sealed partial class MainWindow : Window
             _hotkeyService?.Dispose();
         };
         Deactivated += OnWindowDeactivated;
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        _clickThroughService?.HideFromTaskSwitcher(GetNativeHandle());
     }
 
     private void OnIslandPointerEntered(object? sender, PointerEventArgs e)

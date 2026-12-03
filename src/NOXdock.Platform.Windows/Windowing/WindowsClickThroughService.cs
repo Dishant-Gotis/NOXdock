@@ -12,6 +12,9 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
     private const int GwlExStyle = -20;
     private const nint WsExTransparent = 0x00000020;
     private const nint WsExToolWindow = 0x00000080;
+    private const nint WsExAppWindow = 0x00040000;
+    private const int SwHide = 0;
+    private const int SwShowNoActivate = 4;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoZOrder = 0x0004;
@@ -22,6 +25,38 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
     private const int VkLbutton = 0x01;
     private const int VkMenu = 0x12;
 
+    public static nint ComputeToolWindowExStyle(nint currentStyle) =>
+        (currentStyle | WsExToolWindow) & ~WsExAppWindow;
+
+    public void HideFromTaskSwitcher(nint windowHandle)
+    {
+        if (windowHandle == 0)
+        {
+            return;
+        }
+
+        nint currentStyle = GetWindowLongPtrW(windowHandle, GwlExStyle);
+        nint targetStyle = ComputeToolWindowExStyle(currentStyle);
+        if (targetStyle == currentStyle)
+        {
+            return;
+        }
+
+        bool wasVisible = IsWindowVisible(windowHandle);
+        if (wasVisible)
+        {
+            _ = ShowWindow(windowHandle, SwHide);
+        }
+
+        _ = SetWindowLongPtrW(windowHandle, GwlExStyle, targetStyle);
+        _ = SetWindowPos(windowHandle, 0, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
+
+        if (wasVisible)
+        {
+            _ = ShowWindow(windowHandle, SwShowNoActivate);
+        }
+    }
+
     public void SetClickThrough(nint windowHandle, bool enabled)
     {
         if (windowHandle == 0)
@@ -30,9 +65,10 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
         }
 
         nint currentStyle = GetWindowLongPtrW(windowHandle, GwlExStyle);
-        nint targetStyle = enabled
+        nint withClick = enabled
             ? currentStyle | WsExTransparent
             : currentStyle & ~WsExTransparent;
+        nint targetStyle = ComputeToolWindowExStyle(withClick);
 
         if (targetStyle != currentStyle)
         {
@@ -184,6 +220,10 @@ public sealed partial class WindowsClickThroughService : IWindowClickThroughServ
 
     [LibraryImport("user32.dll")]
     private static partial nint GetWindow(nint hWnd, uint uCmd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint hWnd, int nCmdShow);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
