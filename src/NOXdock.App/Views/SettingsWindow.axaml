@@ -174,6 +174,36 @@
               </StackPanel>
             </Border>
 
+            <!-- App Updates Card (immediately accessible on Home) -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="APP UPDATES" FontSize="11" FontWeight="Bold" Foreground="#71717A" />
+                    <TextBlock Text="{Binding AppVersionText, StringFormat='NOXdock {0}'}" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding UpdateStatusText}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="chip-btn"
+                            Content="Check for Updates"
+                            Command="{Binding CheckForUpdatesCommand}"
+                            IsEnabled="{Binding !IsCheckingForUpdate}" />
+                    <Button Content="Update Now"
+                            Command="{Binding InstallUpdateCommand}"
+                            IsVisible="{Binding IsUpdateAvailable}"
+                            IsEnabled="{Binding !IsDownloadingUpdate}"
+                            Background="#C5EB7C"
+                            Foreground="#09090B"
+                            FontWeight="SemiBold"
+                            CornerRadius="8"
+                            Padding="14 8"
+                            Cursor="Hand" />
+                  </StackPanel>
+                </Grid>
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateProgressPercent}" Height="4" IsVisible="{Binding IsDownloadingUpdate}" />
+              </StackPanel>
+            </Border>
+
             <!-- Stats Row -->
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
               <Border Grid.Column="0" Classes="settings-card">
@@ -372,8 +402,20 @@
               <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Foreground="#D4D4D8" />
               <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateProgressPercent}" Height="4" IsVisible="{Binding IsDownloadingUpdate}" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="chip-btn" Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" />
-                <Button Classes="chip-btn" Content="Download &amp; install update" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding IsUpdateAvailable}" />
+                <Button Classes="chip-btn"
+                        Content="Check for updates"
+                        Command="{Binding CheckForUpdatesCommand}"
+                        IsEnabled="{Binding !IsCheckingForUpdate}" />
+                <Button Content="Update now"
+                        Command="{Binding InstallUpdateCommand}"
+                        IsVisible="{Binding IsUpdateAvailable}"
+                        IsEnabled="{Binding !IsDownloadingUpdate}"
+                        Background="#C5EB7C"
+                        Foreground="#09090B"
+                        FontWeight="SemiBold"
+                        CornerRadius="8"
+                        Padding="14 8"
+                        Cursor="Hand" />
               </StackPanel>
             </StackPanel>
           </Border>

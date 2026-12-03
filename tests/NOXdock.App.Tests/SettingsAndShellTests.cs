@@ -4,6 +4,7 @@ using NOXdock.Core.Calls;
 using NOXdock.Core.Developers;
 using NOXdock.Core.Notifications;
 using NOXdock.Core.Shell;
+using NOXdock.Core.Updates;
 using Xunit;
 
 namespace NOXdock.App.Tests;
@@ -106,6 +107,51 @@ public sealed class SettingsAndShellTests
         dev.EmitApproval(new DeveloperApprovalRequest("req-1", "Claude Code", "Pick option", "Detail", DateTimeOffset.Now, ["Option A", "Option B"]));
         Assert.True(vm.HasPendingAgentApproval);
         Assert.Equal("Needs input!", vm.DeveloperNotchStatusLabel);
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindowViewModel_CheckAndInstallUpdate_UpdatesNotchAndSettingsStateAsync()
+    {
+        var updater = new StubUpdateService();
+        var settings = new SettingsViewModel(updater);
+        var vm = new MainWindowViewModel(settings: settings);
+
+        await vm.CheckUpdatesAsync();
+
+        Assert.True(settings.IsUpdateAvailable);
+        Assert.Equal("v0.2.0", settings.LatestAvailableVersion);
+        Assert.Equal("Update v0.2.0", settings.NotchUpdateLabel);
+        Assert.True(vm.IsNotificationPeekVisible);
+
+        await vm.InstallUpdateDirectAsync();
+
+        Assert.True(updater.LaunchedUpdate);
+        Assert.Equal(100, settings.UpdateProgressPercent);
+        Assert.Contains("Updater launched", settings.UpdateStatusText, StringComparison.Ordinal);
+    }
+
+    private sealed class StubUpdateService : IAppUpdateService
+    {
+        public bool LaunchedUpdate { get; private set; }
+
+        public Task<UpdateCheckResult> CheckForUpdateAsync(string currentVersion, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new UpdateCheckResult(
+                true,
+                currentVersion,
+                "v0.2.0",
+                "https://github.com/Dishant-Gotis/NOXdock/releases/download/v0.2.0/NOXdock(v0.2.0)-setup.exe",
+                "NOXdock(v0.2.0)-setup.exe",
+                "https://github.com/Dishant-Gotis/NOXdock/releases/tag/v0.2.0"));
+
+        public Task<bool> DownloadAndLaunchUpdateAsync(
+            UpdateCheckResult update,
+            IProgress<int>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            progress?.Report(100);
+            LaunchedUpdate = true;
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class StubDeveloperProvider : IDeveloperActivityProvider

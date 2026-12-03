@@ -735,12 +735,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public async Task CheckUpdatesAsync()
     {
+        IsQuickMenuOpen = false;
         await Settings.CheckForUpdatesAsync();
         QuickStatusBanner = Settings.UpdateStatusText;
         if (Settings.IsUpdateAvailable)
         {
-            OpenSettings("News");
+            ApplyIncomingNotification(new NotificationAlertItem(
+                90001,
+                "NOXdock",
+                $"Update {Settings.LatestAvailableVersion} ready",
+                "Click Update in the notch or Settings to install automatically.",
+                _timeProvider.GetLocalNow()));
         }
+
+        OpenSettings("News");
+    }
+
+    [RelayCommand]
+    public async Task InstallUpdateDirectAsync()
+    {
+        if (!Settings.IsUpdateAvailable)
+        {
+            await CheckUpdatesAsync();
+            return;
+        }
+
+        QuickStatusBanner = $"Downloading {Settings.LatestAvailableVersion}...";
+        await Settings.InstallUpdateAsync();
+        QuickStatusBanner = Settings.UpdateStatusText;
     }
 
     [RelayCommand]

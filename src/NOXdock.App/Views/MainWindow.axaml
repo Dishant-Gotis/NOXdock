@@ -306,13 +306,31 @@
                              VerticalAlignment="Center" />
                 </StackPanel>
 
-                <TextBlock Grid.Column="1"
-                           Text="{Binding QuickStatusBanner}"
-                           FontSize="10"
-                           Foreground="#D4D4D8"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           Margin="0 0 10 0" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Spacing="8"
+                            Margin="0 0 10 0">
+                  <Button IsVisible="{Binding Settings.IsUpdateAvailable}"
+                          Command="{Binding InstallUpdateDirectCommand}"
+                          Background="#C5EB7C"
+                          Foreground="#09090B"
+                          FontSize="10"
+                          FontWeight="Bold"
+                          CornerRadius="10"
+                          Padding="8 2"
+                          Cursor="Hand"
+                          ToolTip.Tip="Download &amp; install the latest NOXdock release">
+                    <TextBlock Text="{Binding Settings.NotchUpdateLabel}" />
+                  </Button>
+                  <TextBlock Text="{Binding QuickStatusBanner}"
+                             FontSize="10"
+                             Foreground="#D4D4D8"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="170" />
+                </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
                   <Border Background="#38EF4444" BorderBrush="#4DF87171" BorderThickness="1" CornerRadius="10" Padding="8 2">

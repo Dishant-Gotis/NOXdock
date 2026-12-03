@@ -53,7 +53,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     public partial string UserGreeting { get; set; } = $"Good {(DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 17 ? "afternoon" : "evening")}, {Environment.UserName}";
 
     // Section visibility (supports sidebar navigation + live search filtering)
-    public bool IsHomeSectionVisible => MatchesSection("Home", "home greeting tasks robo overview");
+    public bool IsHomeSectionVisible => MatchesSection("Home", "home greeting tasks robo overview updates version");
     public bool IsConnectionsSectionVisible => MatchesSection("Connections", "connections google calendar mail claude codex ai");
     public bool IsAiSectionVisible => MatchesSection("AI & Chat", "ai chat claude codex bridge hooks mcp");
     public bool IsAppsSectionVisible => MatchesSection("Apps", "apps modules music focus tray clips note agenda mail");
@@ -63,7 +63,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     public bool IsNotificationsSectionVisible => MatchesSection("Notifications", "notifications peek banners alerts");
     public bool IsIslandSectionVisible => MatchesSection("Island", "island size style attached floating material black glass transparent see-through hover click clock weather lyrics volume");
     public bool IsFocusGuardSectionVisible => MatchesSection("Focus guard", "focus guard timer pomodoro");
-    public bool IsNewsSectionVisible => MatchesSection("News", "news changelog release version");
+    public bool IsNewsSectionVisible => MatchesSection("News", "news changelog release version updates");
     public bool IsSupportSectionVisible => MatchesSection("Support NOXdock", "support diagnostics logs settings path version");
 
     // Connections
@@ -192,6 +192,12 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
 
     [ObservableProperty]
     public partial string UpdateStatusText { get; set; } = "Click Check for Updates to check GitHub Releases.";
+
+    [ObservableProperty]
+    public partial string LatestAvailableVersion { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string NotchUpdateLabel { get; set; } = "Update";
 
     [ObservableProperty]
     public partial string ClaudeBridgeStatusText { get; set; } = "Hook not installed (~/.claude/settings.json)";
@@ -468,17 +474,47 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         try
         {
             var result = await _updateService.CheckForUpdateAsync(AppVersionText);
-            _pendingUpdate = result;
-            IsUpdateAvailable = result.UpdateAvailable;
-            UpdateStatusText = result.UpdateAvailable
-                ? $"Update {result.LatestVersion} available (you have {result.CurrentVersion})."
-                : $"NOXdock {result.CurrentVersion} is up to date.";
+            ApplyUpdateCheckResult(result);
             StatusBanner = UpdateStatusText;
         }
         finally
         {
             IsCheckingForUpdate = false;
         }
+    }
+
+    public async Task<bool> CheckForUpdatesSilentlyAsync()
+    {
+        if (_updateService is null || IsCheckingForUpdate)
+        {
+            return false;
+        }
+
+        try
+        {
+            var result = await _updateService.CheckForUpdateAsync(AppVersionText);
+            if (result.UpdateAvailable)
+            {
+                ApplyUpdateCheckResult(result);
+                return true;
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return false;
+    }
+
+    private void ApplyUpdateCheckResult(UpdateCheckResult result)
+    {
+        _pendingUpdate = result;
+        IsUpdateAvailable = result.UpdateAvailable;
+        LatestAvailableVersion = result.UpdateAvailable ? result.LatestVersion : string.Empty;
+        NotchUpdateLabel = result.UpdateAvailable ? $"Update {result.LatestVersion}" : "Update";
+        UpdateStatusText = result.UpdateAvailable
+            ? $"Update {result.LatestVersion} available (you have {result.CurrentVersion})."
+            : $"NOXdock {result.CurrentVersion} is up to date.";
     }
 
     [RelayCommand]
@@ -491,15 +527,23 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
 
         IsDownloadingUpdate = true;
         UpdateProgressPercent = 0;
+        NotchUpdateLabel = "Updating...";
         UpdateStatusText = $"Downloading {_pendingUpdate.LatestVersion}...";
         try
         {
             var progress = new Progress<int>(pct =>
             {
                 UpdateProgressPercent = pct;
+                NotchUpdateLabel = $"Updating {pct}%";
                 UpdateStatusText = $"Downloading {_pendingUpdate.LatestVersion}... {pct}%";
             });
             bool launched = await _updateService.DownloadAndLaunchUpdateAsync(_pendingUpdate, progress);
+            if (launched)
+            {
+                UpdateProgressPercent = 100;
+            }
+
+            NotchUpdateLabel = launched ? "Installing..." : $"Update {_pendingUpdate.LatestVersion}";
             UpdateStatusText = launched
                 ? "Updater launched — installing update..."
                 : "Could not download update from GitHub Releases.";
@@ -628,6 +672,8 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
                 and not nameof(IsDownloadingUpdate)
                 and not nameof(UpdateProgressPercent)
                 and not nameof(UpdateStatusText)
+                and not nameof(LatestAvailableVersion)
+                and not nameof(NotchUpdateLabel)
                 and not nameof(ClaudeBridgeStatusText))
         {
             SaveToDisk();

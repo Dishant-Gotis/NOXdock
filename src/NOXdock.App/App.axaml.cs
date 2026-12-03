@@ -55,6 +55,8 @@ public sealed partial class App : Application
             {
                 _mainViewModel.OpenSettingsCommand.Execute("Home");
             }
+
+            _ = RunStartupUpdateCheckAsync(settingsVm);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -95,8 +97,28 @@ public sealed partial class App : Application
     private void OnTrayToggleNotchClicked(object? sender, EventArgs e)
         => _mainViewModel?.ToggleExpandedCommand.Execute(null);
 
+    private void OnTrayCheckUpdatesClicked(object? sender, EventArgs e)
+        => _mainViewModel?.CheckUpdatesCommand.Execute(null);
+
     private void OnTrayQuitClicked(object? sender, EventArgs e)
         => _mainViewModel?.QuitAppCommand.Execute(null);
+
+    private async Task RunStartupUpdateCheckAsync(SettingsViewModel settingsVm)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
+            bool found = await settingsVm.CheckForUpdatesSilentlyAsync().ConfigureAwait(false);
+            if (found && _mainViewModel is not null)
+            {
+                Dispatcher.UIThread.Post(() =>
+                    _mainViewModel.QuickStatusBanner = $"Update {settingsVm.LatestAvailableVersion} ready");
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
 
     private static IHost BuildHost()
     {

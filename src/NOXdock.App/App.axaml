@@ -15,6 +15,7 @@
           <NativeMenu>
             <NativeMenuItem Header="Open NOXdock Settings" Click="OnTrayOpenSettingsClicked" />
             <NativeMenuItem Header="Expand / Collapse Notch" Click="OnTrayToggleNotchClicked" />
+            <NativeMenuItem Header="Check for Updates..." Click="OnTrayCheckUpdatesClicked" />
             <NativeMenuItemSeparator />
             <NativeMenuItem Header="Quit NOXdock" Click="OnTrayQuitClicked" />
           </NativeMenu>
