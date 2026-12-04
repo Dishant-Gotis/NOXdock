@@ -356,17 +356,16 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
 
         if (Directory.Exists(_antigravityConvRoot))
         {
-            foreach (string ext in (string[])["*.db-wal", "*.db-shm", "*.db"])
+            var activeWal = Directory.EnumerateFiles(_antigravityConvRoot, "*.db-wal")
+                .Select(p => new FileInfo(p))
+                .Where(f => f.Length > 4096)
+                .OrderByDescending(f => f.LastWriteTimeUtc)
+                .FirstOrDefault();
+
+            if (activeWal is not null)
             {
-                var latestDb = Directory.EnumerateFiles(_antigravityConvRoot, ext)
-                    .Select(p => new FileInfo(p))
-                    .OrderByDescending(f => f.LastWriteTimeUtc)
-                    .FirstOrDefault();
-                if (latestDb is not null && latestDb.LastWriteTimeUtc > newestWriteUtc)
-                {
-                    newestWriteUtc = latestDb.LastWriteTimeUtc;
-                    newestLabel = "conversation state";
-                }
+                newestWriteUtc = activeWal.LastWriteTimeUtc;
+                newestLabel = "conversation WAL";
             }
         }
 
@@ -377,7 +376,9 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .FirstOrDefault();
 
-            if (latestTranscript is not null && latestTranscript.LastWriteTimeUtc > newestWriteUtc)
+            if (latestTranscript is not null
+                && latestTranscript.LastWriteTimeUtc > newestWriteUtc
+                && IsOpenAntigravityTurnFile(latestTranscript.FullName))
             {
                 newestWriteUtc = latestTranscript.LastWriteTimeUtc;
                 newestLabel = "transcript";
@@ -390,12 +391,71 @@ public sealed class ClaudeSessionTranscriptWatcher : IDisposable
         }
 
         double ageSec = (DateTime.UtcNow - newestWriteUtc).TotalSeconds;
-        if (ageSec <= 15)
+        if (ageSec <= 12)
         {
             key = "agy-working";
             status = "Working...";
             task = $"Antigravity IDE active ({newestLabel} · {ageSec:F0}s ago)";
             return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsOpenAntigravityTurnFile(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            long seekStart = Math.Max(0, fs.Length - 8192);
+            fs.Seek(seekStart, SeekOrigin.Begin);
+            using var reader = new StreamReader(fs);
+            string? lastLine = null;
+            while (reader.ReadLine() is { } line)
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    lastLine = line;
+                }
+            }
+
+            return IsOpenAntigravityTurnLine(lastLine);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    public static bool IsOpenAntigravityTurnLine(string? jsonLine)
+    {
+        if (string.IsNullOrWhiteSpace(jsonLine))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(jsonLine);
+            var root = doc.RootElement;
+            string? type = root.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
+            string? status = root.TryGetProperty("status", out var sEl) ? sEl.GetString() : null;
+
+            if (type is "USER_INPUT" or "GENERIC")
+            {
+                return true;
+            }
+
+            if (type == "PLANNER_RESPONSE")
+            {
+                bool hasTools = root.TryGetProperty("tool_calls", out var tc)
+                    && tc.ValueKind == JsonValueKind.Array
+                    && tc.GetArrayLength() > 0;
+                return hasTools || !string.Equals(status, "DONE", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        catch (Exception)
+        {
         }
 
         return false;

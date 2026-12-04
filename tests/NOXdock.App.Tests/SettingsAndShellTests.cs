@@ -32,6 +32,11 @@ public sealed class SettingsAndShellTests
         Assert.Equal("Large", settings.IslandSize);
         Assert.Equal("Floating", settings.IslandStyle);
         Assert.Equal("Ctrl + Alt + T", settings.HotkeyToggle);
+
+        settings.ToggleCodex();
+        Assert.True(settings.IsAnyAiBridgeConfigured);
+        Assert.Equal("Manage", settings.HomeAiActionLabel);
+        Assert.Contains("Connected", settings.HomeAiCardTitle, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

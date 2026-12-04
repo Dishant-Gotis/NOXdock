@@ -202,6 +202,21 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     [ObservableProperty]
     public partial string ClaudeBridgeStatusText { get; set; } = "Hook not installed (~/.claude/settings.json)";
 
+    [ObservableProperty]
+    public partial string AntigravityBridgeStatusText { get; set; } = "Not wired (~/.gemini/antigravity/mcp_config.json)";
+
+    [ObservableProperty]
+    public partial bool IsAnyAiBridgeConfigured { get; set; }
+
+    [ObservableProperty]
+    public partial string HomeAiCardTitle { get; set; } = "Connect your AI";
+
+    [ObservableProperty]
+    public partial string HomeAiCardSubtitle { get; set; } = "Turn on Antigravity, Claude Code or Codex in Connections.";
+
+    [ObservableProperty]
+    public partial string HomeAiActionLabel { get; set; } = "Connect";
+
     public static string AppVersionText =>
         Assembly.GetExecutingAssembly().GetName().Version is { } v
             ? $"v{v.Major}.{v.Minor}.{v.Build}"
@@ -272,6 +287,8 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
             ClaudeBridgeStatusText = "Claude Code hook removed";
             StatusBanner = ClaudeBridgeStatusText;
         }
+
+        RefreshClaudeBridgeStatus();
     }
 
     partial void OnIsCodexEnabledChanged(bool value)
@@ -283,6 +300,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
                 _ = AgentHookInstaller.InstallCodexMcp();
             }
 
+            RefreshClaudeBridgeStatus();
             return;
         }
 
@@ -298,6 +316,8 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
             AgentHookInstaller.RemoveCodexMcp();
             StatusBanner = "Codex MCP bridge removed.";
         }
+
+        RefreshClaudeBridgeStatus();
     }
 
     [RelayCommand]
@@ -308,6 +328,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         _ = AgentHookInstaller.InstallCodexMcp();
         IsClaudeCodeEnabled = true;
         IsCodexEnabled = true;
+        RefreshClaudeBridgeStatus();
         ClaudeBridgeStatusText = installed
             ? "Claude Code (~/.claude), Codex & Antigravity wired ✓"
             : "Could not write ~/.claude/settings.json";
@@ -326,12 +347,29 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         StatusBanner = $"Handshake result: {decision.Decision}" + (string.IsNullOrWhiteSpace(decision.ReplyText) ? string.Empty : $" ({decision.ReplyText})");
     }
 
-    private void RefreshClaudeBridgeStatus() =>
-        ClaudeBridgeStatusText = AgentHookInstaller.IsClaudeHookInstalled()
+    private void RefreshClaudeBridgeStatus()
+    {
+        bool claudeHook = AgentHookInstaller.IsClaudeHookInstalled();
+        bool agyMcp = File.Exists(AgentHookInstaller.GetAntigravityMcpPath());
+        bool codexMcp = AgentHookInstaller.IsCodexMcpInstalled();
+
+        ClaudeBridgeStatusText = claudeHook
             ? "Claude Code hook installed (~/.claude/settings.json) · Pipe ready"
             : IsClaudeCodeEnabled
                 ? "Named Pipe listening (click Install Hook to wire ~/.claude/settings.json)"
                 : "Hook not installed (~/.claude/settings.json)";
+
+        AntigravityBridgeStatusText = agyMcp
+            ? "MCP & live transcript watcher active ✓"
+            : "Not wired (~/.gemini/antigravity/mcp_config.json)";
+
+        IsAnyAiBridgeConfigured = IsClaudeCodeEnabled || IsCodexEnabled || claudeHook || agyMcp || codexMcp;
+        HomeAiCardTitle = IsAnyAiBridgeConfigured ? "AI Bridge Connected ✓" : "Connect your AI";
+        HomeAiCardSubtitle = IsAnyAiBridgeConfigured
+            ? "Antigravity IDE, Claude Code & Codex are wired and listening."
+            : "Turn on Antigravity, Claude Code or Codex in Connections.";
+        HomeAiActionLabel = IsAnyAiBridgeConfigured ? "Manage" : "Connect";
+    }
 
     [RelayCommand]
     public void ToggleCodex()
@@ -674,7 +712,12 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
                 and not nameof(UpdateStatusText)
                 and not nameof(LatestAvailableVersion)
                 and not nameof(NotchUpdateLabel)
-                and not nameof(ClaudeBridgeStatusText))
+                and not nameof(ClaudeBridgeStatusText)
+                and not nameof(AntigravityBridgeStatusText)
+                and not nameof(IsAnyAiBridgeConfigured)
+                and not nameof(HomeAiCardTitle)
+                and not nameof(HomeAiCardSubtitle)
+                and not nameof(HomeAiActionLabel))
         {
             SaveToDisk();
         }

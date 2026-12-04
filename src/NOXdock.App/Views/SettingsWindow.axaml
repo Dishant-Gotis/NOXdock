@@ -158,18 +158,28 @@
                            Foreground="#A1A1AA" />
                 <Grid ColumnDefinitions="*,Auto" Margin="0 4 0 0">
                   <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="Connect your AI" FontSize="14" FontWeight="SemiBold" />
-                    <TextBlock Text="Turn on Claude Code or Codex, or jump straight to Connections." FontSize="11" Foreground="#71717A" />
+                    <TextBlock Text="{Binding HomeAiCardTitle}" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding HomeAiCardSubtitle}" FontSize="11" Foreground="#71717A" />
                   </StackPanel>
-                  <Button Grid.Column="1"
-                          Content="Connect"
-                          Command="{Binding SelectSectionCommand}"
-                          CommandParameter="Connections"
-                          Background="#FFFFFF"
-                          Foreground="#000000"
-                          FontWeight="SemiBold"
-                          CornerRadius="8"
-                          Padding="16 8" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border IsVisible="{Binding IsAnyAiBridgeConfigured}"
+                            Background="#2610B981"
+                            BorderBrush="#5510B981"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10 6"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="Connected ✓" FontSize="11" FontWeight="SemiBold" Foreground="#A7F3D0" />
+                    </Border>
+                    <Button Content="{Binding HomeAiActionLabel}"
+                            Command="{Binding SelectSectionCommand}"
+                            CommandParameter="Connections"
+                            Background="#FFFFFF"
+                            Foreground="#000000"
+                            FontWeight="SemiBold"
+                            CornerRadius="8"
+                            Padding="16 8" />
+                  </StackPanel>
                 </Grid>
               </StackPanel>
             </Border>
@@ -260,6 +270,14 @@
 
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Antigravity IDE" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding AntigravityBridgeStatusText}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="MCP + Transcript" FontSize="11" Foreground="#A7F3D0" VerticalAlignment="Center" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
                   <TextBlock Text="Codex" FontSize="13" FontWeight="SemiBold" />
                   <TextBlock Text="Follows OpenAI Codex CLI &amp; editor sessions." FontSize="11" Foreground="#71717A" />
                 </StackPanel>
@@ -284,6 +302,13 @@
                 <Button Classes="chip-btn" Content="Install ~/.claude Hook" Command="{Binding InstallClaudeHookCommand}" />
                 <Button Classes="chip-btn" Content="Test Live Handshake" Command="{Binding TestAgentHandshakeCommand}" />
               </StackPanel>
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="Antigravity IDE live monitoring" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding AntigravityBridgeStatusText}" FontSize="11" Foreground="#71717A" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="MCP + Transcript" FontSize="11" Foreground="#A7F3D0" VerticalAlignment="Center" />
+              </Grid>
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0" Text="Codex CLI live monitoring" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsCodexEnabled}" />

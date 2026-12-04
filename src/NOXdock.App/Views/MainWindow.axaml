@@ -246,9 +246,9 @@
             PointerPressed="OnIslandPointerPressed">
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Offset="0.0" Color="#CC12141A" />
-          <GradientStop Offset="0.5" Color="#BF0C0E14" />
-          <GradientStop Offset="1.0" Color="#CC141822" />
+          <GradientStop Offset="0.0" Color="#F4090B10" />
+          <GradientStop Offset="0.5" Color="#F007090E" />
+          <GradientStop Offset="1.0" Color="#F40A0D13" />
         </LinearGradientBrush>
       </Border.Background>
       <Border.BorderBrush>

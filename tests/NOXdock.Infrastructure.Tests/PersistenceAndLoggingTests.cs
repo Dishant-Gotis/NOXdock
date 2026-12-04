@@ -182,6 +182,10 @@ public sealed class PersistenceAndLoggingTests
             "hook-1", "Claude Code", "Done", "Finished turn", DateTimeOffset.Now));
         continuityWatcher.ProcessTranscriptLine(/*lang=json,strict*/ """{"type":"user"}""");
         Assert.Equal("Claude Code", events[^1].AgentName);
+
+        Assert.True(ClaudeSessionTranscriptWatcher.IsOpenAntigravityTurnLine(/*lang=json,strict*/ """{"type":"USER_INPUT"}"""));
+        Assert.True(ClaudeSessionTranscriptWatcher.IsOpenAntigravityTurnLine(/*lang=json,strict*/ """{"type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command"}]}"""));
+        Assert.False(ClaudeSessionTranscriptWatcher.IsOpenAntigravityTurnLine(/*lang=json,strict*/ """{"type":"PLANNER_RESPONSE","status":"DONE"}"""));
     }
 
     [Fact]
