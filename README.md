@@ -11,11 +11,11 @@ No Electron bloat. No paid paywall. Just a pitch-black pill at the top of your s
 
 <p>
   <a href="https://github.com/Dishant-Gotis/NOXdock/releases/latest">
-    <img src="https://img.shields.io/badge/download-NOXdock(v0.1.3)--setup.exe-FF5A1F?style=for-the-badge&logo=windows&logoColor=white" alt="Download Installer" />
+    <img src="https://img.shields.io/badge/download-NOXdock(v0.1.4)--setup.exe-FF5A1F?style=for-the-badge&logo=windows&logoColor=white" alt="Download Installer" />
   </a>
   <img src="https://img.shields.io/badge/.NET-10_LTS-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/Avalonia-12.2-8B44AC?style=for-the-badge" alt="Avalonia 12" />
-  <img src="https://img.shields.io/badge/version-v0.1.3-18181B?style=for-the-badge" alt="v0.1.3" />
+  <img src="https://img.shields.io/badge/version-v0.1.4-18181B?style=for-the-badge" alt="v0.1.4" />
 </p>
 
 [Download Setup](#-install-takes-10-seconds) · [See It Move](#-demo) · [How It Works](#-the-3-notch-forms) · [Build From Source](#-build--run-from-source)
@@ -53,9 +53,10 @@ NOXdock fixes both:
 
 ---
 
-## ✨ What's actually inside (right now, in `v0.1.3`)
+## ✨ What's actually inside (right now, in `v0.1.4`)
 
-- **In-App Auto-Updater** — Checks GitHub Releases directly inside NOXdock and launches a seamless `--update` upgrade without manual downloads.
+- **Obsidian Slate Theme & Streamlined Settings** — Crisp `#0A0B0E` / `#13151B` monochrome desktop aesthetic with `1px` hairline borders, `#5E6AD2` restrained accents, and a focused 6-item sidebar (`Home`, `Connections`, `Modules`, `Island`, `General`, `Diagnostics`).
+- **In-App Auto-Updater & Cache Cleanup** — Checks GitHub Releases directly inside NOXdock (Notch top bar, Settings Home/News, System Tray), launches `--update` seamlessly, and auto-deletes downloaded setup files after upgrade.
 - **Two-Way AI Agent Handshake (`--hook` / `--mcp`)** — Current-user Named Pipe bridge for Antigravity, Claude Code, and Codex CLI with inline **Approve / Deny / Reply** and `"ask"` fail-safe fallback.
 - **Cursor-Tracking Robo Eyes** — The twin notch eyes smoothly follow your cursor across the screen.
 
@@ -67,13 +68,13 @@ NOXdock fixes both:
 - **Built-in Micro-Modules** — Home overview, Music player, Focus timer (`0–60` min clickable ruler), Modes (`Work`, `Study`, `Sleep`, `Game`), File Tray (drag-in, drag-out to Explorer, click-to-open), Clips (clipboard capture/copy), Note (`[ ]` auto-checklist), Agenda (Day/Month + quick event add), Chat, Mail, Claude dev card, All Apps launcher, and Quick Menu (`•••`).
 - **Global Hotkeys, Game Mode & Single-Instance** — Native Win32 `RegisterHotKey` (`Ctrl + Alt + T` toggle, `Ctrl + Alt + H` tuck), fullscreen Game Mode auto-hide, display-change recovery, reduced-motion toggle, and a `Mutex` + Named Pipe single-instance guard.
 - **Dark Settings App & Atomic Persistence** — Separate settings window (`--settings` or via System Tray) with section search, Attached/Floating styles, Compact/Normal/Large sizing, transparency slider, module toggles, and crash-safe atomic JSON persistence (`%LocalAppData%\NOXdock\settings.json` & `state.json`).
-- **Proper Installer + Uninstaller** — Single self-contained `NOXdock(v0.1.3)-setup.exe` (no extra .NET runtime install needed), Start Menu & Desktop shortcuts, optional launch on startup, and a clean Uninstall wizard that asks whether to **keep your saved settings** or **nuke everything**.
+- **Proper Installer + Uninstaller** — Single self-contained `NOXdock(v0.1.4)-setup.exe` (no extra .NET runtime install needed), Start Menu & Desktop shortcuts, optional launch on startup, and a clean Uninstall wizard that asks whether to **keep your saved settings** or **nuke everything**.
 
 ---
 
 ## 📦 Install (takes 10 seconds)
 
-1. Grab **`NOXdock(v0.1.3)-setup.exe`** from the [**Latest GitHub Release**](https://github.com/Dishant-Gotis/NOXdock/releases/latest).
+1. Grab **`NOXdock(v0.1.4)-setup.exe`** from the [**Latest GitHub Release**](https://github.com/Dishant-Gotis/NOXdock/releases/latest).
 2. Run it — pick your install folder, shortcuts, and whether you want it on Windows startup.
 3. Done. Look at the top-center of your screen (and check your system tray if you want Settings).
 

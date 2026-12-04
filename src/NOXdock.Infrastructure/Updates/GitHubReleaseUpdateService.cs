@@ -18,7 +18,7 @@ public sealed class GitHubReleaseUpdateService : IAppUpdateService, IDisposable
     public GitHubReleaseUpdateService()
     {
         _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("NOXdock", "0.1.3"));
+        _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("NOXdock", "0.1.4"));
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
     }
 
