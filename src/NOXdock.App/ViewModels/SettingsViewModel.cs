@@ -20,6 +20,7 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     private bool _isLoading;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActiveSectionDisplayTitle))]
     [NotifyPropertyChangedFor(nameof(IsHomeSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsConnectionsSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsAiSectionVisible))]
@@ -32,6 +33,12 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     [NotifyPropertyChangedFor(nameof(IsFocusGuardSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsNewsSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsSupportSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNavHome))]
+    [NotifyPropertyChangedFor(nameof(IsNavConnections))]
+    [NotifyPropertyChangedFor(nameof(IsNavApps))]
+    [NotifyPropertyChangedFor(nameof(IsNavIsland))]
+    [NotifyPropertyChangedFor(nameof(IsNavGeneral))]
+    [NotifyPropertyChangedFor(nameof(IsNavDiagnostics))]
     public partial string ActiveSection { get; set; } = "Home";
 
     [ObservableProperty]
@@ -47,24 +54,45 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     [NotifyPropertyChangedFor(nameof(IsFocusGuardSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsNewsSectionVisible))]
     [NotifyPropertyChangedFor(nameof(IsSupportSectionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNavHome))]
+    [NotifyPropertyChangedFor(nameof(IsNavConnections))]
+    [NotifyPropertyChangedFor(nameof(IsNavApps))]
+    [NotifyPropertyChangedFor(nameof(IsNavIsland))]
+    [NotifyPropertyChangedFor(nameof(IsNavGeneral))]
+    [NotifyPropertyChangedFor(nameof(IsNavDiagnostics))]
     public partial string SearchQuery { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string UserGreeting { get; set; } = $"Good {(DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 17 ? "afternoon" : "evening")}, {Environment.UserName}";
 
+    public string ActiveSectionDisplayTitle => ActiveSection switch
+    {
+        "Apps" => "Modules",
+        "Support NOXdock" => "Diagnostics",
+        _ => ActiveSection,
+    };
+
+    // Sidebar active indicators (hidden while search filter is active)
+    public bool IsNavHome => IsNavSelected("Home");
+    public bool IsNavConnections => IsNavSelected("Connections", "AI & Chat");
+    public bool IsNavApps => IsNavSelected("Apps");
+    public bool IsNavIsland => IsNavSelected("Island", "Robo", "Wardrobe");
+    public bool IsNavGeneral => IsNavSelected("General");
+    public bool IsNavDiagnostics => IsNavSelected("Support NOXdock", "Diagnostics");
+
     // Section visibility (supports sidebar navigation + live search filtering)
     public bool IsHomeSectionVisible => MatchesSection("Home", "home greeting tasks robo overview updates version");
-    public bool IsConnectionsSectionVisible => MatchesSection("Connections", "connections google calendar mail claude codex ai");
+    public bool IsConnectionsSectionVisible => MatchesSection("Connections", "connections google calendar mail claude codex ai chat bridge hooks mcp antigravity", "AI & Chat");
     public bool IsAiSectionVisible => MatchesSection("AI & Chat", "ai chat claude codex bridge hooks mcp");
     public bool IsAppsSectionVisible => MatchesSection("Apps", "apps modules music focus tray clips note agenda mail");
     public bool IsRoboSectionVisible => MatchesSection("Robo", "robo wardrobe eyes notch resting", "Wardrobe");
     public bool IsAccountSectionVisible => MatchesSection("Account", "account local profile user");
-    public bool IsGeneralSectionVisible => MatchesSection("General", "general language game mode shortcuts speed performance animations");
+    public bool IsGeneralSectionVisible => MatchesSection("General", "general language game mode shortcuts speed performance animations confetti notifications");
     public bool IsNotificationsSectionVisible => MatchesSection("Notifications", "notifications peek banners alerts");
-    public bool IsIslandSectionVisible => MatchesSection("Island", "island size style attached floating material black glass transparent see-through hover click clock weather lyrics volume");
+    public bool IsIslandSectionVisible => MatchesSection("Island", "island size style attached floating material black glass transparent see-through hover click clock weather lyrics volume robo eyes resting notch left right", "Robo");
     public bool IsFocusGuardSectionVisible => MatchesSection("Focus guard", "focus guard timer pomodoro");
     public bool IsNewsSectionVisible => MatchesSection("News", "news changelog release version updates");
-    public bool IsSupportSectionVisible => MatchesSection("Support NOXdock", "support diagnostics logs settings path version");
+    public bool IsSupportSectionVisible => MatchesSection("Support NOXdock", "support diagnostics logs settings path version updates release reset", "Diagnostics");
 
     // Connections
     [ObservableProperty]
@@ -78,9 +106,15 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
 
     // General & Shortcuts
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLanguageEnglish))]
+    [NotifyPropertyChangedFor(nameof(IsLanguageDeutsch))]
+    [NotifyPropertyChangedFor(nameof(IsLanguageFrench))]
     public partial string SelectedLanguage { get; set; } = "English";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSpeedFast))]
+    [NotifyPropertyChangedFor(nameof(IsSpeedNormal))]
+    [NotifyPropertyChangedFor(nameof(IsSpeedSlow))]
     public partial string SpeedMode { get; set; } = "Normal";
 
     [ObservableProperty]
@@ -103,12 +137,19 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
 
     // Island Look & Behaviour
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIslandSizeCompact))]
+    [NotifyPropertyChangedFor(nameof(IsIslandSizeNormal))]
+    [NotifyPropertyChangedFor(nameof(IsIslandSizeLarge))]
     public partial string IslandSize { get; set; } = "Normal";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIslandStyleAttached))]
+    [NotifyPropertyChangedFor(nameof(IsIslandStyleFloating))]
     public partial string IslandStyle { get; set; } = "Attached";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIslandMaterialBlack))]
+    [NotifyPropertyChangedFor(nameof(IsIslandMaterialColourGlass))]
     public partial string IslandMaterial { get; set; } = "Black";
 
     [ObservableProperty]
@@ -118,19 +159,53 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     public partial bool MusicColourEnabled { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpenOnClick))]
     public partial bool OpenOnHover { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLeftOfRoboNothing))]
+    [NotifyPropertyChangedFor(nameof(IsLeftOfRoboTime))]
+    [NotifyPropertyChangedFor(nameof(IsLeftOfRoboMedia))]
     public partial string LeftOfRobo { get; set; } = "Nothing";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRightOfRoboNothing))]
+    [NotifyPropertyChangedFor(nameof(IsRightOfRoboBattery))]
+    [NotifyPropertyChangedFor(nameof(IsRightOfRoboWaveform))]
     public partial string RightOfRobo { get; set; } = "Nothing";
 
     [ObservableProperty]
     public partial bool ShowRobosEyes { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsClockAutomatic))]
+    [NotifyPropertyChangedFor(nameof(IsClock12Hour))]
+    [NotifyPropertyChangedFor(nameof(IsClock24Hour))]
     public partial string ClockFormat { get; set; } = "Automatic";
+
+    public bool IsLanguageEnglish => string.Equals(SelectedLanguage, "English", StringComparison.OrdinalIgnoreCase);
+    public bool IsLanguageDeutsch => string.Equals(SelectedLanguage, "Deutsch", StringComparison.OrdinalIgnoreCase);
+    public bool IsLanguageFrench => string.Equals(SelectedLanguage, "Français", StringComparison.OrdinalIgnoreCase);
+    public bool IsSpeedFast => string.Equals(SpeedMode, "Fast", StringComparison.OrdinalIgnoreCase);
+    public bool IsSpeedNormal => string.Equals(SpeedMode, "Normal", StringComparison.OrdinalIgnoreCase);
+    public bool IsSpeedSlow => string.Equals(SpeedMode, "Slow", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandSizeCompact => string.Equals(IslandSize, "Compact", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandSizeNormal => string.Equals(IslandSize, "Normal", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandSizeLarge => string.Equals(IslandSize, "Large", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandStyleAttached => string.Equals(IslandStyle, "Attached", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandStyleFloating => string.Equals(IslandStyle, "Floating", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandMaterialBlack => string.Equals(IslandMaterial, "Black", StringComparison.OrdinalIgnoreCase);
+    public bool IsIslandMaterialColourGlass => string.Equals(IslandMaterial, "Colour glass", StringComparison.OrdinalIgnoreCase);
+    public bool IsOpenOnClick => !OpenOnHover;
+    public bool IsLeftOfRoboNothing => string.Equals(LeftOfRobo, "Nothing", StringComparison.OrdinalIgnoreCase);
+    public bool IsLeftOfRoboTime => string.Equals(LeftOfRobo, "Time", StringComparison.OrdinalIgnoreCase);
+    public bool IsLeftOfRoboMedia => string.Equals(LeftOfRobo, "Media", StringComparison.OrdinalIgnoreCase);
+    public bool IsRightOfRoboNothing => string.Equals(RightOfRobo, "Nothing", StringComparison.OrdinalIgnoreCase);
+    public bool IsRightOfRoboBattery => string.Equals(RightOfRobo, "Battery", StringComparison.OrdinalIgnoreCase);
+    public bool IsRightOfRoboWaveform => string.Equals(RightOfRobo, "Waveform", StringComparison.OrdinalIgnoreCase);
+    public bool IsClockAutomatic => string.Equals(ClockFormat, "Automatic", StringComparison.OrdinalIgnoreCase);
+    public bool IsClock12Hour => string.Equals(ClockFormat, "12-hour", StringComparison.OrdinalIgnoreCase);
+    public bool IsClock24Hour => string.Equals(ClockFormat, "24-hour", StringComparison.OrdinalIgnoreCase);
 
     [ObservableProperty]
     public partial bool LyricsEnabled { get; set; }
@@ -227,6 +302,29 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
     public static string StateFilePath => Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "state.json");
 
     public static string LogFilePath => Path.Combine(AtomicJsonFileStore.GetAppDataDirectory(), "logs", "noxdock.log");
+
+    private bool IsNavSelected(string primary, params string[] aliases)
+    {
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            return false;
+        }
+
+        if (string.Equals(ActiveSection, primary, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        foreach (string alias in aliases)
+        {
+            if (string.Equals(ActiveSection, alias, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool MatchesSection(string sectionName, string keywords, string? aliasSection = null)
     {
@@ -703,7 +801,14 @@ public sealed partial class SettingsViewModel(IAppUpdateService? updateService =
         if (_persistenceEnabled
             && !_isLoading
             && e.PropertyName is not nameof(ActiveSection)
+                and not nameof(ActiveSectionDisplayTitle)
                 and not nameof(SearchQuery)
+                and not nameof(IsNavHome)
+                and not nameof(IsNavConnections)
+                and not nameof(IsNavApps)
+                and not nameof(IsNavIsland)
+                and not nameof(IsNavGeneral)
+                and not nameof(IsNavDiagnostics)
                 and not nameof(StatusBanner)
                 and not nameof(IsUpdateAvailable)
                 and not nameof(IsCheckingForUpdate)
