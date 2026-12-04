@@ -21,96 +21,100 @@
         WindowStartupLocation="Manual">
 
   <Window.Styles>
-    <!-- Liquid Glass Rail Buttons (inspired by ui-layouts LiquidGlassCard nav) -->
+    <!-- Obsidian Slate Rail Buttons -->
     <Style Selector="Button.rail-btn">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Padding" Value="7 5" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="#E4E4E7" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Foreground" Value="#A1A6B3" />
+      <Setter Property="CornerRadius" Value="10" />
     </Style>
     <Style Selector="Button.rail-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#33FFFFFF" />
-      <Setter Property="BorderBrush" Value="#2EFFFFFF" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="#222630" />
+      <Setter Property="BorderBrush" Value="#282C38" />
+      <Setter Property="Foreground" Value="#F4F5F7" />
+      <Setter Property="CornerRadius" Value="10" />
     </Style>
     <Style Selector="Button.rail-btn.active">
-      <Setter Property="Background" Value="#F2FFFFFF" />
-      <Setter Property="BorderBrush" Value="#FFFFFF" />
-      <Setter Property="Foreground" Value="#09090B" />
-      <Setter Property="Padding" Value="11 5" />
+      <Setter Property="Background" Value="#F4F5F7" />
+      <Setter Property="BorderBrush" Value="#F4F5F7" />
+      <Setter Property="Foreground" Value="#0A0B0E" />
+      <Setter Property="Padding" Value="10 5" />
     </Style>
     <Style Selector="Button.rail-btn.active:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FFFFFFFF" />
+      <Setter Property="Background" Value="#FFFFFF" />
       <Setter Property="BorderBrush" Value="#FFFFFF" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Foreground" Value="#0A0B0E" />
+      <Setter Property="CornerRadius" Value="10" />
     </Style>
 
     <Style Selector="Button.pill-btn">
-      <Setter Property="Background" Value="#1EFFFFFF" />
-      <Setter Property="BorderBrush" Value="#30FFFFFF" />
+      <Setter Property="Background" Value="#1A1D24" />
+      <Setter Property="BorderBrush" Value="#282C38" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="10 5" />
-      <Setter Property="Foreground" Value="#FAFAFA" />
+      <Setter Property="Foreground" Value="#F4F5F7" />
       <Setter Property="FontSize" Value="11" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.pill-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#33FFFFFF" />
-      <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+      <Setter Property="Background" Value="#222630" />
+      <Setter Property="BorderBrush" Value="#3A4052" />
     </Style>
     <Style Selector="Button.pill-btn.active">
-      <Setter Property="Background" Value="#F2FFFFFF" />
-      <Setter Property="BorderBrush" Value="#FFFFFF" />
-      <Setter Property="Foreground" Value="#09090B" />
+      <Setter Property="Background" Value="#F4F5F7" />
+      <Setter Property="BorderBrush" Value="#F4F5F7" />
+      <Setter Property="Foreground" Value="#0A0B0E" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.pill-btn.active:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FFFFFFFF" />
+      <Setter Property="Background" Value="#FFFFFF" />
       <Setter Property="BorderBrush" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="#0A0B0E" />
     </Style>
 
     <Style Selector="Button.menu-tile">
-      <Setter Property="Background" Value="#1AFFFFFF" />
-      <Setter Property="BorderBrush" Value="#2BFFFFFF" />
+      <Setter Property="Background" Value="#13151B" />
+      <Setter Property="BorderBrush" Value="#282C38" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="8 10" />
-      <Setter Property="Foreground" Value="#FAFAFA" />
+      <Setter Property="Padding" Value="8 8" />
+      <Setter Property="Foreground" Value="#F4F5F7" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.menu-tile:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#30FFFFFF" />
-      <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+      <Setter Property="Background" Value="#222630" />
+      <Setter Property="BorderBrush" Value="#3A4052" />
     </Style>
 
     <Style Selector="Button.glass-card">
-      <Setter Property="Background" Value="#18FFFFFF" />
-      <Setter Property="BorderBrush" Value="#2DFFFFFF" />
+      <Setter Property="Background" Value="#13151B" />
+      <Setter Property="BorderBrush" Value="#282C38" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.glass-card:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#28FFFFFF" />
-      <Setter Property="BorderBrush" Value="#48FFFFFF" />
+      <Setter Property="Background" Value="#1A1D24" />
+      <Setter Property="BorderBrush" Value="#3A4052" />
     </Style>
 
     <Style Selector="Button.tick-btn">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="4 2" />
-      <Setter Property="Foreground" Value="#B4B4BE" />
+      <Setter Property="Foreground" Value="#A1A6B3" />
       <Setter Property="FontSize" Value="10" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.tick-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#2EFFFFFF" />
+      <Setter Property="Background" Value="#222630" />
+      <Setter Property="Foreground" Value="#F4F5F7" />
       <Setter Property="CornerRadius" Value="4" />
     </Style>
 
@@ -119,7 +123,7 @@
       <Setter Property="Width" Value="220" />
       <Setter Property="Height" Value="36" />
       <Setter Property="CornerRadius" Value="0,0,16,16" />
-      <Setter Property="Background" Value="#000000" />
+      <Setter Property="Background" Value="#F50A0B0E" />
       <Setter Property="Transitions">
         <Transitions>
           <DoubleTransition Property="Width" Duration="0:0:0.46" Easing="0.22,1.0,0.36,1.0" />
@@ -132,7 +136,7 @@
       <Setter Property="Width" Value="140" />
       <Setter Property="Height" Value="7" />
       <Setter Property="CornerRadius" Value="0,0,6,6" />
-      <Setter Property="Background" Value="#1E1E22" />
+      <Setter Property="Background" Value="#1A1D24" />
     </Style>
     <Style Selector="Border#IslandContainer.media">
       <Setter Property="Width" Value="268" />
@@ -147,13 +151,13 @@
     <Style Selector="Border#IslandContainer.expanded">
       <Setter Property="Width" Value="620" />
       <Setter Property="Height" Value="200" />
-      <Setter Property="CornerRadius" Value="0,0,24,24" />
+      <Setter Property="CornerRadius" Value="0,0,22,22" />
     </Style>
     <Style Selector="Border#IslandContainer.floating">
       <Setter Property="CornerRadius" Value="18,18,18,18" />
     </Style>
     <Style Selector="Border#IslandContainer.floating.expanded">
-      <Setter Property="CornerRadius" Value="24,24,24,24" />
+      <Setter Property="CornerRadius" Value="22,22,22,22" />
     </Style>
     <Style Selector="Border#IslandContainer.reduced-motion">
       <Setter Property="Transitions">
@@ -237,7 +241,7 @@
             Classes.ai="{Binding ShowNotchDeveloper}"
             Classes.expanded="{Binding IsExpanded}"
             BorderThickness="1,0,1,1"
-            BoxShadow="0 10 28 0 #70000000, inset 0 -1 1 0 #30FFFFFF"
+            BoxShadow="0 12 32 0 #80000000, inset 0 -1 0 0 #1AFFFFFF"
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
             ClipToBounds="True"
@@ -246,42 +250,41 @@
             PointerPressed="OnIslandPointerPressed">
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Offset="0.0" Color="#F4090B10" />
-          <GradientStop Offset="0.5" Color="#F007090E" />
-          <GradientStop Offset="1.0" Color="#F40A0D13" />
+          <GradientStop Offset="0.0" Color="#F50C0D12" />
+          <GradientStop Offset="0.5" Color="#F50A0B0E" />
+          <GradientStop Offset="1.0" Color="#F50D0F14" />
         </LinearGradientBrush>
       </Border.Background>
       <Border.BorderBrush>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Offset="0.0" Color="#59FFFFFF" />
-          <GradientStop Offset="0.35" Color="#26FFFFFF" />
-          <GradientStop Offset="0.7" Color="#1AFFFFFF" />
-          <GradientStop Offset="1.0" Color="#47FFFFFF" />
+          <GradientStop Offset="0.0" Color="#33FFFFFF" />
+          <GradientStop Offset="0.5" Color="#24FFFFFF" />
+          <GradientStop Offset="1.0" Color="#2EFFFFFF" />
         </LinearGradientBrush>
       </Border.BorderBrush>
       <Panel>
-        <!-- Near-opaque dark backing for expanded 3rd form readability -->
-        <Border x:Name="ExpandedDarkBacking" Background="#FA050609" IsHitTestVisible="False" />
+        <!-- Near-opaque obsidian backing for expanded 3rd form readability -->
+        <Border x:Name="ExpandedDarkBacking" Background="#FA08090C" IsHitTestVisible="False" />
 
         <!-- Dynamic module-tinted ambient bottom glow -->
         <Border x:Name="AmbientGlowLayer" IsHitTestVisible="False">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
               <GradientStop Offset="0.0" Color="#00000000" />
-              <GradientStop Offset="0.55" Color="#22000000" />
+              <GradientStop Offset="0.55" Color="#18000000" />
               <GradientStop Offset="1.0" Color="{Binding AmbientGlowColor}" />
             </LinearGradientBrush>
           </Border.Background>
         </Border>
 
-        <!-- Liquid Glass specular sheen & frosted rim highlight -->
+        <!-- Subtle 1px specular rim highlight -->
         <Border IsHitTestVisible="False">
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-              <GradientStop Offset="0.0" Color="#10FFFFFF" />
-              <GradientStop Offset="0.25" Color="#04FFFFFF" />
-              <GradientStop Offset="0.75" Color="#00FFFFFF" />
-              <GradientStop Offset="1.0" Color="#0AFFFFFF" />
+              <GradientStop Offset="0.0" Color="#08FFFFFF" />
+              <GradientStop Offset="0.25" Color="#00FFFFFF" />
+              <GradientStop Offset="0.80" Color="#00FFFFFF" />
+              <GradientStop Offset="1.0" Color="#06FFFFFF" />
             </LinearGradientBrush>
           </Border.Background>
         </Border>
@@ -296,8 +299,8 @@
           <Panel>
             <Grid RowDefinitions="Auto,*,Auto">
 
-              <!-- TOP STATUS STRIP -->
-              <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="24" Margin="0 0 0 4">
+              <!-- TOP STATUS STRIP (center 48px reserved for TwinDotsButton) -->
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,*,48,*,Auto" Height="24" Margin="0 0 0 4">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                   <Button Classes="rail-btn"
                           Padding="4 2"
@@ -312,42 +315,45 @@
                   <TextBlock Text="{Binding FormattedDate}"
                              FontSize="11"
                              FontWeight="SemiBold"
-                             Foreground="#D4D4D8"
+                             Foreground="#A1A6B3"
                              VerticalAlignment="Center" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1"
+                <TextBlock Grid.Column="1"
+                           Text="{Binding QuickStatusBanner}"
+                           FontSize="10"
+                           Foreground="#636978"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Left"
+                           Margin="8 0 4 0"
+                           TextTrimming="CharacterEllipsis" />
+
+                <StackPanel Grid.Column="3"
                             Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
-                            Spacing="8"
-                            Margin="0 0 10 0">
+                            Spacing="6"
+                            Margin="4 0 8 0">
                   <Button IsVisible="{Binding Settings.IsUpdateAvailable}"
                           Command="{Binding InstallUpdateDirectCommand}"
-                          Background="#C5EB7C"
-                          Foreground="#09090B"
+                          Background="#5E6AD2"
+                          Foreground="#FFFFFF"
                           FontSize="10"
-                          FontWeight="Bold"
-                          CornerRadius="10"
+                          FontWeight="SemiBold"
+                          CornerRadius="8"
                           Padding="8 2"
                           Cursor="Hand"
                           ToolTip.Tip="Download &amp; install the latest NOXdock release">
                     <TextBlock Text="{Binding Settings.NotchUpdateLabel}" />
                   </Button>
-                  <TextBlock Text="{Binding QuickStatusBanner}"
-                             FontSize="10"
-                             Foreground="#D4D4D8"
-                             VerticalAlignment="Center"
-                             TextTrimming="CharacterEllipsis"
-                             MaxWidth="170" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-                  <Border Background="#38EF4444" BorderBrush="#4DF87171" BorderThickness="1" CornerRadius="10" Padding="8 2">
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                  <Border Background="#1AEF4444" BorderBrush="#40EF4444" BorderThickness="1" CornerRadius="8" Padding="7 2">
                     <TextBlock Text="{Binding BatterySummary}"
                                FontSize="10"
                                FontWeight="SemiBold"
-                               Foreground="#FCA5A5"
+                               Foreground="#F87171"
                                VerticalAlignment="Center" />
                   </Border>
 
@@ -355,11 +361,11 @@
                     <TextBlock Text="{Binding FormattedTime}"
                                FontSize="11"
                                FontWeight="SemiBold"
-                               Foreground="#FAFAFA"
+                               Foreground="#F4F5F7"
                                VerticalAlignment="Center" />
                     <TextBlock Text="{Binding FormattedAmPm}"
                                FontSize="10"
-                               Foreground="#A1A1AA"
+                               Foreground="#636978"
                                VerticalAlignment="Center" />
                   </StackPanel>
 
@@ -381,8 +387,8 @@
                   <!-- Active Call Control Bar (WhatsApp / Discord / Teams / Zoom / Browser Calls) -->
                   <Border Grid.Row="0"
                           IsVisible="{Binding IsInCall}"
-                          Background="#2610B981"
-                          BorderBrush="#5510B981"
+                          Background="#1A10B981"
+                          BorderBrush="#4010B981"
                           BorderThickness="1"
                           CornerRadius="10"
                           Padding="10 5"
@@ -391,7 +397,7 @@
                       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Border Width="7" Height="7" CornerRadius="3.5" Background="#34D399" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding CallAppName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECFDF5" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding CallDurationText}" FontSize="10" Foreground="#A7F3D0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CallDurationText}" FontSize="10" Foreground="#34D399" VerticalAlignment="Center" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
                         <Button Classes="pill-btn" Content="{Binding CallMicButtonLabel}" Command="{Binding ToggleCallMicCommand}" Padding="8 3" FontSize="10" />
@@ -413,129 +419,129 @@
                   <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
                     <TextBlock Grid.Column="0"
                                Text="{Binding FormattedTime}"
-                               FontSize="50"
+                               FontSize="48"
                                FontWeight="Bold"
-                               Foreground="#FFFFFF"
+                               Foreground="#F4F5F7"
                                VerticalAlignment="Center"
                                Margin="6 0 18 0" />
 
-                    <Grid Grid.Column="1" ColumnDefinitions="*,*,*" VerticalAlignment="Center">
-                    <!-- Card 1: AI Activity / Connections -->
-                    <Button Grid.Column="0"
-                            Classes="glass-card"
-                            Command="{Binding OpenAiStatusCardCommand}"
-                            Padding="10 8"
-                            Margin="0 0 6 0"
-                            Height="58"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Left">
-                      <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                          <Border Width="6"
-                                  Height="6"
-                                  CornerRadius="3"
-                                  Background="#A78BFA"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding IsDeveloperActive}" />
-                          <TextBlock Text="{Binding HomeAiTitle}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <TextBlock Text="{Binding HomeAiSubtitle}" FontSize="10" Foreground="#B4B4BE" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                    </Button>
-
-                    <!-- Card 2: Media -->
-                    <Button Grid.Column="1"
-                            Classes="glass-card"
-                            Command="{Binding SelectModuleCommand}"
-                            CommandParameter="music"
-                            Padding="8"
-                            Margin="0 0 6 0"
-                            Height="58"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Left">
-                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Border Width="28" Height="28" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Center">
-                          <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                              <GradientStop Offset="0.0" Color="#6B1D2F" />
-                              <GradientStop Offset="1.0" Color="#2A0A12" />
-                            </LinearGradientBrush>
-                          </Border.Background>
-                          <Panel>
-                            <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                                  Fill="#FFA4B4"
-                                  Width="12"
-                                  Height="12"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding MediaThumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
-                            <Image Source="{Binding MediaThumbnail}"
-                                   Stretch="UniformToFill"
-                                   IsVisible="{Binding MediaThumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                          </Panel>
-                        </Border>
-                        <TextBlock Text="{Binding HomeMediaSummary}"
-                                   FontSize="11"
-                                   Foreground="#D4D4D8"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxWidth="82" />
-                      </StackPanel>
-                    </Button>
-
-                    <!-- Card 3: Focus Quick Start -->
-                    <Border Grid.Column="2"
-                            Background="#18FFFFFF"
-                            BorderBrush="#2DFFFFFF"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="10 8"
-                            Height="58">
-                      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                        <Button Grid.Column="0"
-                                Command="{Binding SelectModuleCommand}"
-                                CommandParameter="focus"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Padding="0"
-                                HorizontalContentAlignment="Left"
-                                Cursor="Hand">
-                          <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" />
-                            <TextBlock Text="{Binding HomeFocusSubtitle}" FontSize="10" Foreground="#B4B4BE" />
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*,*" ColumnSpacing="6" VerticalAlignment="Center">
+                      <!-- Card 1: AI Activity / Connections -->
+                      <Button Grid.Column="0"
+                              Classes="glass-card"
+                              Command="{Binding OpenAiStatusCardCommand}"
+                              Padding="10 8"
+                              Height="58"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Left">
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                          <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Border Width="6"
+                                    Height="6"
+                                    CornerRadius="3"
+                                    Background="#5E6AD2"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsDeveloperActive}" />
+                            <TextBlock Text="{Binding HomeAiTitle}" FontSize="12" FontWeight="SemiBold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" />
                           </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1"
-                                Command="{Binding StartPauseFocusCommand}"
-                                Width="26"
-                                Height="26"
-                                CornerRadius="13"
-                                Background="#FFFFFF"
-                                Padding="0"
-                                Cursor="Hand">
-                          <Panel>
-                            <Path Data="M8 5v14l11-7z"
-                                  Fill="#000000"
-                                  Width="10"
-                                  Height="10"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding !IsFocusRunning}" />
-                            <Path Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z"
-                                  Fill="#000000"
-                                  Width="10"
-                                  Height="10"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  IsVisible="{Binding IsFocusRunning}" />
-                          </Panel>
-                        </Button>
-                      </Grid>
-                    </Border>
-                  </Grid>
+                          <TextBlock Text="{Binding HomeAiSubtitle}" FontSize="10" Foreground="#A1A6B3" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Button>
+
+                      <!-- Card 2: Media -->
+                      <Button Grid.Column="1"
+                              Classes="glass-card"
+                              Command="{Binding SelectModuleCommand}"
+                              CommandParameter="music"
+                              Padding="8"
+                              Height="58"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                          <Border Grid.Column="0"
+                                  Width="28"
+                                  Height="28"
+                                  CornerRadius="6"
+                                  Background="#1A1D24"
+                                  BorderBrush="#282C38"
+                                  BorderThickness="1"
+                                  ClipToBounds="True"
+                                  VerticalAlignment="Center">
+                            <Panel>
+                              <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
+                                    Fill="#A1A6B3"
+                                    Width="12"
+                                    Height="12"
+                                    Stretch="Uniform"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding MediaThumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                              <Image Source="{Binding MediaThumbnail}"
+                                     Stretch="UniformToFill"
+                                     IsVisible="{Binding MediaThumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </Panel>
+                          </Border>
+                          <TextBlock Grid.Column="1"
+                                     Text="{Binding HomeMediaSummary}"
+                                     FontSize="11"
+                                     Foreground="#A1A6B3"
+                                     VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                      </Button>
+
+                      <!-- Card 3: Focus Quick Start -->
+                      <Border Grid.Column="2"
+                              Background="#13151B"
+                              BorderBrush="#282C38"
+                              BorderThickness="1"
+                              CornerRadius="12"
+                              Padding="10 8"
+                              Height="58">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                          <Button Grid.Column="0"
+                                  Command="{Binding SelectModuleCommand}"
+                                  CommandParameter="focus"
+                                  Background="Transparent"
+                                  BorderThickness="0"
+                                  Padding="0"
+                                  HorizontalContentAlignment="Left"
+                                  Cursor="Hand">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                              <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="12" FontWeight="Bold" Foreground="#F4F5F7" />
+                              <TextBlock Text="{Binding HomeFocusSubtitle}" FontSize="10" Foreground="#A1A6B3" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </Button>
+                          <Button Grid.Column="1"
+                                  Command="{Binding StartPauseFocusCommand}"
+                                  Width="26"
+                                  Height="26"
+                                  CornerRadius="13"
+                                  Background="#F4F5F7"
+                                  Padding="0"
+                                  Cursor="Hand">
+                            <Panel>
+                              <Path Data="M8 5v14l11-7z"
+                                    Fill="#0A0B0E"
+                                    Width="10"
+                                    Height="10"
+                                    Stretch="Uniform"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding !IsFocusRunning}" />
+                              <Path Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z"
+                                    Fill="#0A0B0E"
+                                    Width="10"
+                                    Height="10"
+                                    Stretch="Uniform"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsFocusRunning}" />
+                            </Panel>
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </Grid>
                   </Grid>
                 </Grid>
 
@@ -543,8 +549,8 @@
                 <Grid IsVisible="{Binding IsClaudeActive}" RowDefinitions="Auto,*" RowSpacing="6" VerticalAlignment="Center">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <StackPanel Grid.Column="0" Spacing="1">
-                      <TextBlock Text="AI BRIDGE" FontSize="10" FontWeight="Bold" Foreground="#A1A1AA" />
-                      <TextBlock Text="{Binding ClaudeModuleHeader}" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="AI BRIDGE" FontSize="10" FontWeight="Bold" Foreground="#636978" />
+                      <TextBlock Text="{Binding ClaudeModuleHeader}" FontSize="16" FontWeight="Bold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                       <Button Classes="pill-btn" Classes.active="{Binding IsAutoAgentTabSelected}" Content="Auto" Command="{Binding SelectAiAgentTabCommand}" CommandParameter="Auto" FontSize="10" Padding="8 3" />
@@ -557,35 +563,35 @@
                   <!-- Live Thinking / Session Status Card (shown when no question/approval is pending) -->
                   <Border Grid.Row="1"
                           IsVisible="{Binding !HasPendingAgentApproval}"
-                          Background="#18FFFFFF"
-                          BorderBrush="#2DFFFFFF"
+                          Background="#13151B"
+                          BorderBrush="#282C38"
                           BorderThickness="1"
                           CornerRadius="12"
                           Padding="12 10">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                       <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding ClaudeCodeStatusTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding ClaudeCodeStatusSubtitle}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ClaudeCodeStatusSubtitle}" FontSize="11" Foreground="#A1A6B3" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Button Content="Connect"
                                 IsVisible="{Binding !IsAiBridgeConnected}"
                                 Command="{Binding ConnectClaudeDirectCommand}"
-                                Background="#C5EB7C"
-                                Foreground="#09090B"
+                                Background="#5E6AD2"
+                                Foreground="#FFFFFF"
                                 FontWeight="SemiBold"
                                 FontSize="11"
-                                CornerRadius="12"
-                                Padding="12 6"
+                                CornerRadius="8"
+                                Padding="12 5"
                                 Cursor="Hand" />
                         <Border IsVisible="{Binding IsAiBridgeConnected}"
-                                Background="#2610B981"
-                                BorderBrush="#5510B981"
+                                Background="#1A10B981"
+                                BorderBrush="#4010B981"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="8"
                                 Padding="8 4"
                                 VerticalAlignment="Center">
-                          <TextBlock Text="Connected ✓" FontSize="10" FontWeight="SemiBold" Foreground="#A7F3D0" />
+                          <TextBlock Text="Connected" FontSize="10" FontWeight="SemiBold" Foreground="#34D399" />
                         </Border>
                         <Button Classes="pill-btn"
                                 IsVisible="{Binding IsAiBridgeConnected}"
@@ -606,15 +612,15 @@
                   <!-- Question / Approval Card (auto-pops in same slot, never overlaps bottom rail) -->
                   <Border Grid.Row="1"
                           IsVisible="{Binding HasPendingAgentApproval}"
-                          Background="#26F59E0B"
-                          BorderBrush="#55F59E0B"
+                          Background="#1AF59E0B"
+                          BorderBrush="#40F59E0B"
                           BorderThickness="1"
                           CornerRadius="12"
                           Padding="10 8">
                     <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
                       <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding PendingApprovalAgent}" FontSize="11" FontWeight="Bold" Foreground="#FCD34D" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding PendingApprovalSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#FEF3C7" TextTrimming="CharacterEllipsis" MaxWidth="460" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PendingApprovalAgent}" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PendingApprovalSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" MaxWidth="460" VerticalAlignment="Center" />
                       </StackPanel>
 
                       <!-- Option pills (when Claude asks multi-choice options) -->
@@ -671,16 +677,18 @@
                 <!-- 3. MUSIC MODULE -->
                 <Grid IsVisible="{Binding IsMusicActive}" RowDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                   <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="8" ClipToBounds="True" VerticalAlignment="Center">
-                      <Border.Background>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                          <GradientStop Offset="0.0" Color="#6B1D2F" />
-                          <GradientStop Offset="1.0" Color="#2A0A12" />
-                        </LinearGradientBrush>
-                      </Border.Background>
+                    <Border Grid.Column="0"
+                            Width="40"
+                            Height="40"
+                            CornerRadius="8"
+                            Background="#1A1D24"
+                            BorderBrush="#282C38"
+                            BorderThickness="1"
+                            ClipToBounds="True"
+                            VerticalAlignment="Center">
                       <Panel>
                         <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                              Fill="#FFA4B4"
+                              Fill="#A1A6B3"
                               Width="16"
                               Height="16"
                               Stretch="Uniform"
@@ -693,34 +701,34 @@
                       </Panel>
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding MusicTrackTitle}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding MusicTrackSubtitle}" FontSize="11" Foreground="#A1A1AA" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding MusicTrackTitle}" FontSize="17" FontWeight="Bold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding MusicTrackSubtitle}" FontSize="11" Foreground="#A1A6B3" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                   </Grid>
 
-                  <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0 12 0 6" VerticalAlignment="Center">
-                    <TextBlock Grid.Column="0" Text="{Binding MusicElapsedLabel}" FontSize="10" Foreground="#D4D4D8" Margin="0 0 8 0" VerticalAlignment="Center" />
+                  <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0 10 0 6" VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0" Text="{Binding MusicElapsedLabel}" FontSize="10" Foreground="#A1A6B3" Margin="0 0 8 0" VerticalAlignment="Center" />
                     <ProgressBar Grid.Column="1"
                                  Minimum="0"
                                  Maximum="{Binding MusicDurationSeconds}"
                                  Value="{Binding MusicPositionSeconds}"
                                  Height="4"
-                                 Foreground="#FFFFFF"
-                                 Background="#33FFFFFF"
+                                 Foreground="#F4F5F7"
+                                 Background="#282C38"
                                  VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding MusicDurationLabel}" FontSize="10" Foreground="#D4D4D8" Margin="8 0 0 0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding MusicDurationLabel}" FontSize="10" Foreground="#A1A6B3" Margin="8 0 0 0" VerticalAlignment="Center" />
                   </Grid>
 
                   <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*">
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
                       <Button Classes="rail-btn" Command="{Binding PreviousTrackCommand}" Padding="8" ToolTip.Tip="Previous">
-                        <Path Data="M6 6h2v12H6zm3.5 6l8.5 6V6z" Fill="#FFFFFF" Width="14" Height="14" Stretch="Uniform" />
+                        <Path Data="M6 6h2v12H6zm3.5 6l8.5 6V6z" Fill="#F4F5F7" Width="14" Height="14" Stretch="Uniform" />
                       </Button>
                       <Button Command="{Binding TogglePlayPauseCommand}"
                               Width="34"
                               Height="34"
                               CornerRadius="17"
-                              Background="#FFFFFF"
+                              Background="#F4F5F7"
                               Padding="0"
                               HorizontalContentAlignment="Center"
                               VerticalContentAlignment="Center"
@@ -728,14 +736,14 @@
                               ToolTip.Tip="Play / Pause">
                         <Panel>
                           <Path Data="M8 5v14l11-7z"
-                                Fill="#000000"
+                                Fill="#0A0B0E"
                                 Width="13"
                                 Height="13"
                                 Stretch="Uniform"
                                 Margin="2 0 0 0"
                                 IsVisible="{Binding !IsMusicPlaying}" />
                           <Path Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z"
-                                Fill="#000000"
+                                Fill="#0A0B0E"
                                 Width="12"
                                 Height="12"
                                 Stretch="Uniform"
@@ -743,7 +751,7 @@
                         </Panel>
                       </Button>
                       <Button Classes="rail-btn" Command="{Binding NextTrackCommand}" Padding="8" ToolTip.Tip="Next">
-                        <Path Data="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" Fill="#FFFFFF" Width="14" Height="14" Stretch="Uniform" />
+                        <Path Data="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" Fill="#F4F5F7" Width="14" Height="14" Stretch="Uniform" />
                       </Button>
                     </StackPanel>
                     <Button Grid.Column="2"
@@ -754,7 +762,7 @@
                             CommandParameter="Island"
                             ToolTip.Tip="Audio Output">
                       <Path Data="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"
-                            Fill="#A1A1AA"
+                            Fill="#A1A6B3"
                             Width="15"
                             Height="15"
                             Stretch="Uniform" />
@@ -763,26 +771,28 @@
                 </Grid>
 
                 <!-- 4. MESSAGES / AI CHAT MODULE -->
-                <Grid IsVisible="{Binding IsMessagesActive}" RowDefinitions="*,Auto" Margin="0 4">
-                  <Border Grid.Row="0" Background="#16FFFFFF" BorderBrush="#28FFFFFF" BorderThickness="1" CornerRadius="10" Padding="10 8" Margin="0 0 0 8">
-                    <TextBlock Text="{Binding ChatReplyText}" FontSize="12" Foreground="#F4F4F5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Grid IsVisible="{Binding IsMessagesActive}" RowDefinitions="*,Auto" Margin="0 2">
+                  <Border Grid.Row="0" Background="#13151B" BorderBrush="#282C38" BorderThickness="1" CornerRadius="10" Padding="10 8" Margin="0 0 0 8">
+                    <TextBlock Text="{Binding ChatReplyText}" FontSize="12" Foreground="#F4F5F7" TextWrapping="Wrap" VerticalAlignment="Center" />
                   </Border>
                   <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <TextBox Grid.Column="0"
                              PlaceholderText="Ask Robo or send a quick note..."
                              Text="{Binding ChatPromptText}"
-                             Background="#1EFFFFFF"
-                             BorderBrush="#33FFFFFF"
+                             Background="#1A1D24"
+                             BorderBrush="#282C38"
                              BorderThickness="1"
+                             Foreground="#F4F5F7"
                              CornerRadius="8" />
                     <Button Grid.Column="1"
                             Content="Send"
                             Command="{Binding SendChatPromptCommand}"
-                            Background="#FFFFFF"
-                            Foreground="#000000"
+                            Background="#F4F5F7"
+                            Foreground="#0A0B0E"
                             FontWeight="SemiBold"
                             CornerRadius="8"
-                            Padding="14 6" />
+                            Padding="14 6"
+                            Cursor="Hand" />
                   </Grid>
                 </Grid>
 
@@ -790,17 +800,17 @@
                 <Grid IsVisible="{Binding IsFocusActive}" RowDefinitions="*,Auto" VerticalAlignment="Center">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                     <StackPanel Grid.Column="0" Spacing="2">
-                      <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="38" FontWeight="Bold" Foreground="#FFFFFF" />
-                      <TextBlock Text="{Binding FocusDoneAtText}" FontSize="11" Foreground="#A1A1AA" />
+                      <TextBlock Text="{Binding FocusFormattedRemaining}" FontSize="38" FontWeight="Bold" Foreground="#F4F5F7" />
+                      <TextBlock Text="{Binding FocusDoneAtText}" FontSize="11" Foreground="#A1A6B3" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                       <Button Classes="pill-btn" Content="Reset" Command="{Binding ResetFocusCommand}" />
                       <Button Command="{Binding StartPauseFocusCommand}"
-                              Background="#FFFFFF"
-                              Foreground="#000000"
+                              Background="#F4F5F7"
+                              Foreground="#0A0B0E"
                               FontWeight="SemiBold"
-                              CornerRadius="16"
-                              Padding="18 8"
+                              CornerRadius="8"
+                              Padding="16 7"
                               Content="Start / Pause"
                               Cursor="Hand" />
                     </StackPanel>
@@ -811,7 +821,7 @@
                     <Button Grid.Column="0" Classes="tick-btn" Content="0" Command="{Binding SetFocusMinutesCommand}" CommandParameter="5" HorizontalAlignment="Left" />
                     <Button Grid.Column="1" Classes="tick-btn" Content="10" Command="{Binding SetFocusMinutesCommand}" CommandParameter="10" HorizontalAlignment="Center" />
                     <Button Grid.Column="2" Classes="tick-btn" Content="20" Command="{Binding SetFocusMinutesCommand}" CommandParameter="20" HorizontalAlignment="Center" />
-                    <Button Grid.Column="3" Classes="tick-btn" Content="25" Command="{Binding SetFocusMinutesCommand}" CommandParameter="25" HorizontalAlignment="Center" Foreground="#FFFFFF" FontWeight="Bold" />
+                    <Button Grid.Column="3" Classes="tick-btn" Content="25" Command="{Binding SetFocusMinutesCommand}" CommandParameter="25" HorizontalAlignment="Center" Foreground="#F4F5F7" FontWeight="Bold" />
                     <Button Grid.Column="4" Classes="tick-btn" Content="30" Command="{Binding SetFocusMinutesCommand}" CommandParameter="30" HorizontalAlignment="Center" />
                     <Button Grid.Column="5" Classes="tick-btn" Content="45" Command="{Binding SetFocusMinutesCommand}" CommandParameter="45" HorizontalAlignment="Center" />
                     <Button Grid.Column="6" Classes="tick-btn" Content="60" Command="{Binding SetFocusMinutesCommand}" CommandParameter="60" HorizontalAlignment="Right" />
@@ -821,55 +831,55 @@
                 <!-- 6. MODES MODULE -->
                 <Grid IsVisible="{Binding IsModesActive}" ColumnDefinitions="130,*" ColumnSpacing="14">
                   <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Work">
+                    <Button Classes="pill-btn" Padding="8 4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Work">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Path Data="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z" Fill="#D4D4D8" Width="12" Height="12" Stretch="Uniform" />
+                        <Path Data="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z" Fill="#A1A6B3" Width="12" Height="12" Stretch="Uniform" />
                         <TextBlock Text="Work" FontSize="11" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Study">
+                    <Button Classes="pill-btn" Padding="8 4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Study">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Path Data="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" Fill="#D4D4D8" Width="12" Height="12" Stretch="Uniform" />
+                        <Path Data="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" Fill="#A1A6B3" Width="12" Height="12" Stretch="Uniform" />
                         <TextBlock Text="Study" FontSize="11" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Sleep">
+                    <Button Classes="pill-btn" Padding="8 4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Sleep">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Path Data="M12.3 2a10 10 0 0 0-1.9 19.8 10 10 0 0 0 11.4-11.4A10 10 0 0 1 12.3 2z" Fill="#D4D4D8" Width="12" Height="12" Stretch="Uniform" />
+                        <Path Data="M12.3 2a10 10 0 0 0-1.9 19.8 10 10 0 0 0 11.4-11.4A10 10 0 0 1 12.3 2z" Fill="#A1A6B3" Width="12" Height="12" Stretch="Uniform" />
                         <TextBlock Text="Sleep" FontSize="11" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="pill-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Game">
+                    <Button Classes="pill-btn" Padding="8 4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding SelectFocusModeCommand}" CommandParameter="Game">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Path Data="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" Fill="#D4D4D8" Width="12" Height="12" Stretch="Uniform" />
+                        <Path Data="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" Fill="#A1A6B3" Width="12" Height="12" Stretch="Uniform" />
                         <TextBlock Text="Game" FontSize="11" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
                   </StackPanel>
 
-                  <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="{Binding FocusFormattedRemaining}" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="0" Text="{Binding FocusFormattedRemaining}" FontSize="22" FontWeight="Bold" Foreground="#F4F5F7" VerticalAlignment="Center" />
                       <Button Grid.Column="1"
                               Content="Start"
                               Command="{Binding StartPauseFocusCommand}"
-                              Background="#FFFFFF"
-                              Foreground="#000000"
+                              Background="#F4F5F7"
+                              Foreground="#0A0B0E"
                               FontWeight="SemiBold"
-                              CornerRadius="14"
-                              Padding="16 6"
+                              CornerRadius="8"
+                              Padding="16 5"
                               Cursor="Hand" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="Block YouTube, TikTok, Instagram" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="0" Text="Block YouTube, TikTok, Instagram" FontSize="11" Foreground="#A1A6B3" VerticalAlignment="Center" />
                       <ToggleSwitch Grid.Column="1" IsChecked="{Binding BlockDistractions}" OnContent="" OffContent="" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="Only Claude can reach you" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="0" Text="Only Claude can reach you" FontSize="11" Foreground="#A1A6B3" VerticalAlignment="Center" />
                       <ToggleSwitch Grid.Column="1" IsChecked="{Binding OnlyClaudeCanReach}" OnContent="" OffContent="" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="Keep my music on" FontSize="11" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="0" Text="Keep my music on" FontSize="11" Foreground="#A1A6B3" VerticalAlignment="Center" />
                       <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepMusicOn}" OnContent="" OffContent="" />
                     </Grid>
                   </StackPanel>
@@ -881,36 +891,38 @@
                           Grid.Column="0"
                           Height="104"
                           CornerRadius="12"
-                          BorderBrush="#40FFFFFF"
+                          BorderBrush="#282C38"
                           BorderThickness="1"
-                          Background="#14FFFFFF"
+                          Background="#13151B"
                           DragDrop.AllowDrop="True"
                           Cursor="Hand"
                           PointerPressed="OnTrayDropZonePressed">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
-                      <TextBlock Text="Drop" FontSize="12" Foreground="#D4D4D8" HorizontalAlignment="Center" />
-                      <TextBlock Text="here" FontSize="12" Foreground="#D4D4D8" HorizontalAlignment="Center" />
+                      <TextBlock Text="Drop" FontSize="12" Foreground="#A1A6B3" HorizontalAlignment="Center" />
+                      <TextBlock Text="here" FontSize="12" Foreground="#636978" HorizontalAlignment="Center" />
                     </StackPanel>
                   </Border>
 
                   <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="6">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0" Text="File Tray" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{Binding TrayStatusText}" FontSize="10" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="0" Text="File Tray" FontSize="15" FontWeight="Bold" Foreground="#F4F5F7" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding TrayStatusText}" FontSize="10" Foreground="#636978" VerticalAlignment="Center" />
                     </Grid>
-                    <ScrollViewer Grid.Row="1" MaxHeight="56">
+                    <ScrollViewer Grid.Row="1" MaxHeight="52">
                       <ItemsControl ItemsSource="{Binding TrayFiles}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:TrayFileItem">
-                            <Border Background="#1AFFFFFF"
+                            <Border Background="#1A1D24"
+                                    BorderBrush="#1E212B"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="8 4"
                                     Margin="0 0 0 4"
                                     Cursor="Hand"
                                     PointerPressed="OnTrayFilePointerPressedAsync">
                               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="11" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" FontSize="10" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="11" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" FontSize="10" Foreground="#A1A6B3" VerticalAlignment="Center" />
                                 <Button Grid.Column="2"
                                         Content="×"
                                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveTrayFileCommand}"
@@ -919,7 +931,7 @@
                                         BorderThickness="0"
                                         Padding="4 0"
                                         FontSize="11"
-                                        Foreground="#A1A1AA" />
+                                        Foreground="#636978" />
                               </Grid>
                             </Border>
                           </DataTemplate>
@@ -928,15 +940,15 @@
                     </ScrollViewer>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
                       <Button Command="{Binding RequestPhoneDropCommand}"
-                              Background="#FFFFFF"
-                              Foreground="#000000"
+                              Background="#F4F5F7"
+                              Foreground="#0A0B0E"
                               FontWeight="SemiBold"
-                              CornerRadius="12"
+                              CornerRadius="8"
                               Padding="10 5"
                               FontSize="11"
                               Cursor="Hand">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                          <Path Data="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z" Fill="#000000" Width="11" Height="11" Stretch="Uniform" />
+                          <Path Data="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z" Fill="#0A0B0E" Width="11" Height="11" Stretch="Uniform" />
                           <TextBlock Text="Get from your phone" VerticalAlignment="Center" />
                         </StackPanel>
                       </Button>
@@ -949,7 +961,7 @@
                 <!-- 8. CLIPS / CLIPBOARD MODULE -->
                 <Grid IsVisible="{Binding IsClipsActive}" RowDefinitions="Auto,*">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0 0 0 6">
-                    <TextBlock Grid.Column="0" Text="CLIPBOARD HISTORY" FontSize="10" FontWeight="Bold" Foreground="#B4B4BE" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="CLIPBOARD HISTORY" FontSize="10" FontWeight="Bold" Foreground="#636978" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Classes="pill-btn" Content="+ Capture" Command="{Binding CaptureClipboardCommand}" Margin="0 0 6 0" Padding="8 3" />
                     <Button Grid.Column="2" Classes="pill-btn" Content="Clear" Command="{Binding ClearClipsCommand}" Padding="8 3" />
                   </Grid>
@@ -960,16 +972,16 @@
                           <Button Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CopyClipCommand}"
                                   CommandParameter="{Binding}"
                                   Background="Transparent"
-                                  BorderBrush="#24FFFFFF"
+                                  BorderBrush="#1E212B"
                                   BorderThickness="0,0,0,1"
                                   HorizontalAlignment="Stretch"
                                   HorizontalContentAlignment="Stretch"
                                   Padding="4 6"
                                   Cursor="Hand">
                             <Grid ColumnDefinitions="46,*,Auto">
-                              <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="10" Foreground="#B4B4BE" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="{Binding PreviewText}" FontSize="12" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding AgeLabel}" FontSize="10" Foreground="#B4B4BE" Margin="8 0 0 0" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="10" Foreground="#636978" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding PreviewText}" FontSize="12" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding AgeLabel}" FontSize="10" Foreground="#636978" Margin="8 0 0 0" VerticalAlignment="Center" />
                             </Grid>
                           </Button>
                         </DataTemplate>
@@ -981,22 +993,22 @@
                 <!-- 9. NOTE MODULE -->
                 <Grid IsVisible="{Binding IsNoteActive}" ColumnDefinitions="*,1,*" ColumnSpacing="10">
                   <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock Text="NOTE" FontSize="10" FontWeight="Bold" Foreground="#B4B4BE" />
+                    <TextBlock Text="NOTE" FontSize="10" FontWeight="Bold" Foreground="#636978" />
                     <TextBox Text="{Binding NoteText}"
                              PlaceholderText="Click to type"
                              AcceptsReturn="True"
-                             Height="86"
+                             Height="84"
                              Background="Transparent"
                              BorderThickness="0"
-                             Foreground="#FFFFFF"
-                             FontSize="15" />
+                             Foreground="#F4F5F7"
+                             FontSize="14" />
                   </StackPanel>
-                  <Border Grid.Column="1" Background="#2EFFFFFF" Width="1" />
+                  <Border Grid.Column="1" Background="#1E212B" Width="1" />
                   <ScrollViewer Grid.Column="2">
                     <StackPanel Spacing="6" VerticalAlignment="Center">
                       <TextBlock Text="Start a line with [ ] and you get a check circle. Everything saves by itself."
                                  FontSize="11"
-                                 Foreground="#A1A1AA"
+                                 Foreground="#A1A6B3"
                                  TextWrapping="Wrap"
                                  IsVisible="{Binding !ChecklistItems.Count}" />
                       <ItemsControl ItemsSource="{Binding ChecklistItems}">
@@ -1006,7 +1018,7 @@
                                       Content="{Binding Text}"
                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleChecklistItemCommand}"
                                       CommandParameter="{Binding}"
-                                      Foreground="#E4E4E7"
+                                      Foreground="#F4F5F7"
                                       FontSize="12" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -1019,13 +1031,13 @@
                 <Grid IsVisible="{Binding IsAgendaActive}" RowDefinitions="Auto,*,Auto">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
                     <StackPanel Grid.Column="0">
-                      <TextBlock Text="TODAY" FontSize="10" FontWeight="Bold" Foreground="#B4B4BE" />
-                      <TextBlock Text="{Binding AgendaHeaderText}" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                      <TextBlock Text="TODAY" FontSize="10" FontWeight="Bold" Foreground="#636978" />
+                      <TextBlock Text="{Binding AgendaHeaderText}" FontSize="18" FontWeight="Bold" Foreground="#F4F5F7" />
                     </StackPanel>
-                    <Border Grid.Column="1" Background="#1CFFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="10" Padding="3" VerticalAlignment="Center" Margin="0 0 8 0">
+                    <Border Grid.Column="1" Background="#13151B" BorderBrush="#282C38" BorderThickness="1" CornerRadius="10" Padding="3" VerticalAlignment="Center" Margin="0 0 8 0">
                       <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="pill-btn" Content="Day" Command="{Binding SetAgendaViewCommand}" CommandParameter="Day" Padding="10 4" />
-                        <Button Classes="pill-btn" Content="Month" Command="{Binding SetAgendaViewCommand}" CommandParameter="Month" Padding="10 4" />
+                        <Button Classes="pill-btn" Content="Day" Command="{Binding SetAgendaViewCommand}" CommandParameter="Day" Padding="10 3" />
+                        <Button Classes="pill-btn" Content="Month" Command="{Binding SetAgendaViewCommand}" CommandParameter="Month" Padding="10 3" />
                       </StackPanel>
                     </Border>
                     <Button Grid.Column="2"
@@ -1034,8 +1046,8 @@
                             Width="28"
                             Height="28"
                             CornerRadius="14"
-                            Background="#FFFFFF"
-                            Foreground="#000000"
+                            Background="#F4F5F7"
+                            Foreground="#0A0B0E"
                             FontWeight="Bold"
                             HorizontalContentAlignment="Center"
                             VerticalContentAlignment="Center"
@@ -1044,20 +1056,21 @@
 
                   <!-- Inline Quick Add Event -->
                   <Grid Grid.Row="1" IsVisible="{Binding IsAddingAgendaEvent}" ColumnDefinitions="80,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
-                    <TextBox Grid.Column="0" PlaceholderText="15:00" Text="{Binding NewAgendaTime}" />
-                    <TextBox Grid.Column="1" PlaceholderText="Event title..." Text="{Binding NewAgendaTitle}" />
-                    <Button Grid.Column="2" Content="Add" Command="{Binding AddAgendaEventCommand}" Background="#FFFFFF" Foreground="#000000" CornerRadius="8" Padding="10 5" />
+                    <TextBox Grid.Column="0" PlaceholderText="15:00" Text="{Binding NewAgendaTime}" Background="#1A1D24" BorderBrush="#282C38" Foreground="#F4F5F7" CornerRadius="8" />
+                    <TextBox Grid.Column="1" PlaceholderText="Event title..." Text="{Binding NewAgendaTitle}" Background="#1A1D24" BorderBrush="#282C38" Foreground="#F4F5F7" CornerRadius="8" />
+                    <Button Grid.Column="2" Content="Add" Command="{Binding AddAgendaEventCommand}" Background="#F4F5F7" Foreground="#0A0B0E" FontWeight="SemiBold" CornerRadius="8" Padding="10 5" Cursor="Hand" />
                   </Grid>
 
                   <!-- Horizontal Timeline -->
                   <Panel Grid.Row="1" IsVisible="{Binding !IsAddingAgendaEvent}" VerticalAlignment="Center">
+                    <Border Height="1" Background="#1E212B" VerticalAlignment="Center" />
                     <Grid ColumnDefinitions="*,*,*,*">
-                      <TextBlock Grid.Column="0" Text="08:00" FontSize="10" Foreground="#B4B4BE" />
-                      <TextBlock Grid.Column="1" Text="12:00" FontSize="10" Foreground="#B4B4BE" />
-                      <TextBlock Grid.Column="2" Text="16:00" FontSize="10" Foreground="#B4B4BE" />
-                      <TextBlock Grid.Column="3" Text="20:00" FontSize="10" Foreground="#B4B4BE" HorizontalAlignment="Right" />
+                      <TextBlock Grid.Column="0" Text="08:00" FontSize="10" Foreground="#636978" />
+                      <TextBlock Grid.Column="1" Text="12:00" FontSize="10" Foreground="#636978" />
+                      <TextBlock Grid.Column="2" Text="16:00" FontSize="10" Foreground="#636978" />
+                      <TextBlock Grid.Column="3" Text="20:00" FontSize="10" Foreground="#636978" HorizontalAlignment="Right" />
                     </Grid>
-                    <Border Width="3" Height="28" CornerRadius="1.5" Background="#FFFFFF" HorizontalAlignment="Left" Margin="260 0 0 0" />
+                    <Border Width="2" Height="24" CornerRadius="1" Background="#5E6AD2" HorizontalAlignment="Left" Margin="260 0 0 0" />
                   </Panel>
 
                   <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -1071,11 +1084,11 @@
                   <TextBlock Text="{Binding UnreadMailCount}"
                              FontSize="26"
                              FontWeight="Bold"
-                             Foreground="#FFFFFF"
+                             Foreground="#F4F5F7"
                              HorizontalAlignment="Center" />
                   <TextBlock Text="NOXdock only sees how many. Not who, and not what."
                              FontSize="12"
-                             Foreground="#E4E4E7"
+                             Foreground="#A1A6B3"
                              HorizontalAlignment="Center" />
                   <Button Classes="pill-btn"
                           Content="G  Sign in with Google"
@@ -1087,7 +1100,7 @@
                 <!-- 11b. WINDOWS NOTIFICATION ALERTS MODULE -->
                 <Grid IsVisible="{Binding IsAlertsActive}" RowDefinitions="Auto,*" RowSpacing="6">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="{Binding NotificationAccessLabel}" FontSize="10" FontWeight="Bold" Foreground="#B4B4BE" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="{Binding NotificationAccessLabel}" FontSize="10" FontWeight="Bold" Foreground="#636978" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Classes="pill-btn" Content="Enable" Command="{Binding RequestNotificationAccessCommand}" Padding="8 3" />
                     <Button Grid.Column="2" Classes="pill-btn" Content="Clear all" Command="{Binding ClearAllNotificationsCommand}" Padding="8 3" />
                   </Grid>
@@ -1095,12 +1108,12 @@
                     <ItemsControl ItemsSource="{Binding Notifications}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="notif:NotificationAlertItem">
-                          <Border Background="#18FFFFFF" CornerRadius="8" Padding="8 5" Margin="0 0 0 4">
+                          <Border Background="#13151B" BorderBrush="#1E212B" BorderThickness="1" CornerRadius="8" Padding="8 5" Margin="0 0 0 4">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                               <StackPanel Grid.Column="0" Spacing="1">
-                                <TextBlock Text="{Binding AppName}" FontSize="9" FontWeight="Bold" Foreground="#A1A1AA" />
-                                <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Body}" FontSize="10" Foreground="#D4D4D8" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding AppName}" FontSize="9" FontWeight="Bold" Foreground="#636978" />
+                                <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#F4F5F7" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Body}" FontSize="10" Foreground="#A1A6B3" TextTrimming="CharacterEllipsis" />
                               </StackPanel>
                               <Button Grid.Column="1"
                                       Content="×"
@@ -1108,7 +1121,7 @@
                                       CommandParameter="{Binding}"
                                       Background="Transparent"
                                       BorderThickness="0"
-                                      Foreground="#A1A1AA"
+                                      Foreground="#636978"
                                       VerticalAlignment="Center" />
                             </Grid>
                           </Border>
@@ -1119,64 +1132,64 @@
                 </Grid>
 
                 <!-- 12. ALL APPS LAUNCHER -->
-                <StackPanel IsVisible="{Binding IsAppsActive}" Spacing="8" VerticalAlignment="Center">
-                  <TextBlock Text="Apps" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                <StackPanel IsVisible="{Binding IsAppsActive}" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Text="APPS" FontSize="10" FontWeight="Bold" Foreground="#636978" />
                   <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="music">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="music">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Music" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="messages">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="messages">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Robo" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="claude">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="claude">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.5 5.7 21l2.3-7.2L2 9.2h7.6L12 2z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="AI Bridge" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="focus">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="focus">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Focus" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="tray">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="tray">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Tray" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="clips">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="clips">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Clipboard" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="note">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="note">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Note" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="agenda">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="agenda">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Calendar" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="mail">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding SelectModuleCommand}" CommandParameter="mail">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Mail" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding OpenSettingsCommand}" CommandParameter="Home">
+                    <Button Classes="menu-tile" Width="88" Margin="3" Padding="6 7" Command="{Binding OpenSettingsCommand}" CommandParameter="Home">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" Width="15" Height="15" HorizontalAlignment="Center" />
                         <TextBlock Text="Settings" FontSize="10" HorizontalAlignment="Center" />
@@ -1310,22 +1323,22 @@
 
             </Grid>
 
-            <!-- QUICK MENU POPOVER OVERLAY (Liquid Glass) -->
+            <!-- QUICK MENU POPOVER OVERLAY (Obsidian Slate) -->
             <Border IsVisible="{Binding IsQuickMenuOpen}"
                     Width="250"
-                    Background="#E610131A"
-                    BorderBrush="#42FFFFFF"
+                    Background="#F2101218"
+                    BorderBrush="#282C38"
                     BorderThickness="1"
-                    BoxShadow="0 12 32 0 #88000000"
-                    CornerRadius="16"
+                    BoxShadow="0 12 32 0 #99000000"
+                    CornerRadius="14"
                     Padding="10"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top"
                     Margin="0 28 0 0">
               <StackPanel Spacing="8">
-                <Border Background="#1AFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="10" Padding="10 4">
+                <Border Background="#13151B" BorderBrush="#1E212B" BorderThickness="1" CornerRadius="10" Padding="10 4">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                    <PathIcon Grid.Column="0" Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" Foreground="#FAFAFA" Width="13" Height="13" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="0" Data="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" Foreground="#F4F5F7" Width="13" Height="13" VerticalAlignment="Center" />
                     <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding VolumeLevel}" />
                   </Grid>
                 </Border>
@@ -1382,9 +1395,9 @@
               ColumnDefinitions="Auto,*,Auto"
               Margin="0"
               IsHitTestVisible="False">
-          <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="#34D399" Margin="14 0 8 0" VerticalAlignment="Center" />
+          <Border Grid.Column="0" Width="7" Height="7" CornerRadius="3.5" Background="#34D399" Margin="14 0 8 0" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Text="{Binding CallAppName}" FontSize="11" FontWeight="SemiBold" Foreground="#ECFDF5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-          <TextBlock Grid.Column="2" Text="{Binding CallDurationText}" FontSize="11" Foreground="#A7F3D0" Margin="8 0 14 0" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding CallDurationText}" FontSize="11" Foreground="#34D399" Margin="8 0 14 0" VerticalAlignment="Center" />
         </Grid>
 
         <!-- COLLAPSED NOTCH NOTIFICATION PEEK OVERLAY -->
@@ -1403,7 +1416,7 @@
                     Height="12"
                     Margin="12 0 8 0"
                     VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding LatestNotificationBanner}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0 0 12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Text="{Binding LatestNotificationBanner}" FontSize="11" FontWeight="SemiBold" Foreground="#F4F5F7" Margin="0 0 12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Grid>
 
         <!-- COLLAPSED NOTCH LIVE AI ACTIVITY OVERLAY -->
@@ -1421,11 +1434,11 @@
                       Margin="12 0 0 0"
                       VerticalAlignment="Center"
                       HorizontalAlignment="Left">
-            <Border Width="7" Height="7" CornerRadius="3.5" Background="#A78BFA" VerticalAlignment="Center" />
+            <Border Width="7" Height="7" CornerRadius="3.5" Background="#5E6AD2" VerticalAlignment="Center" />
             <TextBlock Text="{Binding DeveloperNotchAgentLabel}"
                        FontSize="11"
                        FontWeight="SemiBold"
-                       Foreground="#F4F4F5"
+                       Foreground="#F4F5F7"
                        VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
@@ -1433,7 +1446,7 @@
                      Text="{Binding DeveloperNotchStatusLabel}"
                      FontSize="11"
                      FontWeight="Medium"
-                     Foreground="#DDD6FE"
+                     Foreground="#A1A6B3"
                      Margin="0 0 12 0"
                      HorizontalAlignment="Right"
                      VerticalAlignment="Center"
@@ -1454,18 +1467,15 @@
                   Width="22"
                   Height="22"
                   CornerRadius="6"
+                  Background="#1A1D24"
+                  BorderBrush="#282C38"
+                  BorderThickness="1"
                   ClipToBounds="True"
                   Margin="10 0 0 0"
                   VerticalAlignment="Center">
-            <Border.Background>
-              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Offset="0.0" Color="#6B1D2F" />
-                <GradientStop Offset="1.0" Color="#2A0A12" />
-              </LinearGradientBrush>
-            </Border.Background>
             <Panel>
               <Path Data="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                    Fill="#FFA4B4"
+                    Fill="#A1A6B3"
                     Width="11"
                     Height="11"
                     Stretch="Uniform"
@@ -1484,12 +1494,12 @@
                       Spacing="2.5"
                       Margin="0 0 12 0"
                       VerticalAlignment="Center">
-            <Border Width="3" Height="{Binding WaveformBar0}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
-            <Border Width="3" Height="{Binding WaveformBar1}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
-            <Border Width="3" Height="{Binding WaveformBar2}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
-            <Border Width="3" Height="{Binding WaveformBar3}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
-            <Border Width="3" Height="{Binding WaveformBar4}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
-            <Border Width="3" Height="{Binding WaveformBar5}" CornerRadius="1.5" Background="#C4B5FD" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar0}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar1}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar2}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar3}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar4}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
+            <Border Width="3" Height="{Binding WaveformBar5}" CornerRadius="1.5" Background="#5E6AD2" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>
 
@@ -1497,7 +1507,7 @@
         <Border Width="4"
                 Height="4"
                 CornerRadius="2"
-                Background="#71717A"
+                Background="#636978"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 IsVisible="{Binding IsTucked}"
@@ -1519,8 +1529,8 @@
             <StackPanel.RenderTransform>
               <TranslateTransform X="{Binding EyeOffsetX}" Y="{Binding EyeOffsetY}" />
             </StackPanel.RenderTransform>
-            <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
-            <Border Width="5" Height="5" CornerRadius="2.5" Background="#FFFFFF" />
+            <Border Width="5" Height="5" CornerRadius="2.5" Background="#F4F5F7" />
+            <Border Width="5" Height="5" CornerRadius="2.5" Background="#F4F5F7" />
           </StackPanel>
         </Button>
       </Panel>

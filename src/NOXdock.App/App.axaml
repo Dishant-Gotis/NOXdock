@@ -2,6 +2,26 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="NOXdock.App.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Obsidian Slate Design Tokens -->
+    <SolidColorBrush x:Key="BgCanvasBrush" Color="#0A0B0E" />
+    <SolidColorBrush x:Key="BgChromeBrush" Color="#0E1015" />
+    <SolidColorBrush x:Key="BgCardBrush" Color="#13151B" />
+    <SolidColorBrush x:Key="BgElevatedBrush" Color="#1A1D24" />
+    <SolidColorBrush x:Key="BgHoverBrush" Color="#222630" />
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#1E212B" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="#282C38" />
+    <SolidColorBrush x:Key="BorderFocusBrush" Color="#3A4052" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F4F5F7" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A1A6B3" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#636978" />
+    <SolidColorBrush x:Key="AccentPrimaryBrush" Color="#5E6AD2" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#6E7AE2" />
+    <SolidColorBrush x:Key="AccentTintBrush" Color="#1F5E6AD2" />
+    <SolidColorBrush x:Key="CtaBgBrush" Color="#F4F5F7" />
+    <SolidColorBrush x:Key="CtaFgBrush" Color="#0A0B0E" />
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
   </Application.Styles>
