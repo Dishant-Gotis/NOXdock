@@ -20,6 +20,7 @@ public sealed partial class InstallerWindow : Window
     private readonly bool _isUninstallMode;
     private readonly bool _isUpdateMode;
     private bool _isComplete;
+    private volatile bool _hasFailed;
 
     public InstallerWindow()
         : this(false, false)
@@ -83,6 +84,7 @@ public sealed partial class InstallerWindow : Window
         }
         catch (Exception ex)
         {
+            _hasFailed = true;
             ProgressHeading.Text = "Update failed";
             ProgressDetail.Text = ex.Message;
             CancelButton.Content = "Close";
@@ -173,6 +175,7 @@ public sealed partial class InstallerWindow : Window
         }
         catch (Exception ex)
         {
+            _hasFailed = true;
             ProgressHeading.Text = "Installation failed";
             ProgressDetail.Text = ex.Message;
             CancelButton.Content = "Close";
@@ -213,6 +216,7 @@ public sealed partial class InstallerWindow : Window
         }
         catch (Exception ex)
         {
+            _hasFailed = true;
             ProgressHeading.Text = "Uninstall failed";
             ProgressDetail.Text = ex.Message;
             CancelButton.Content = "Close";
@@ -222,10 +226,12 @@ public sealed partial class InstallerWindow : Window
 
     private void PerformInstall(string installDir, bool createDesktop, bool createStartMenu, bool enableStartup)
     {
+        _hasFailed = false;
         ReportProgress(10, "Stopping any running NOXdock instances...");
         KillRunningAppInstances();
 
         Directory.CreateDirectory(installDir);
+        CleanupStaleOldFiles(installDir);
 
         ReportProgress(25, "Extracting NOXdock application payload...");
         using var payloadStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NOXdockPayload.zip")
@@ -256,12 +262,11 @@ public sealed partial class InstallerWindow : Window
                         Directory.CreateDirectory(parent);
                     }
 
-                    entry.ExtractToFile(targetPath, overwrite: true);
+                    ReportProgress(25 + (int)(done / (double)total * 50), $"Extracting {entry.Name}...");
+                    ExtractFileWithRetry(entry, targetPath);
                 }
 
                 done++;
-                int pct = 25 + (int)(done / (double)total * 50);
-                ReportProgress(pct, $"Extracting {entry.Name}...");
             }
         }
 
@@ -270,7 +275,7 @@ public sealed partial class InstallerWindow : Window
         string? selfExe = Environment.ProcessPath;
         if (!string.IsNullOrWhiteSpace(selfExe) && File.Exists(selfExe))
         {
-            File.Copy(selfExe, uninstallerExePath, overwrite: true);
+            CopyFileWithRenameFallback(selfExe, uninstallerExePath);
         }
 
         string iconPath = Path.Combine(installDir, "noxdock.ico");
@@ -401,18 +406,93 @@ public sealed partial class InstallerWindow : Window
             : null;
     }
 
+    private static void ExtractFileWithRetry(ZipArchiveEntry entry, string targetPath)
+    {
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            try
+            {
+                entry.ExtractToFile(targetPath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 5)
+                {
+                    // Windows allows renaming a mapped .exe/.dll while in use so the new file can be placed immediately.
+                    if (File.Exists(targetPath))
+                    {
+                        string oldPath = $"{targetPath}.{Guid.NewGuid():N}.old";
+                        File.Move(targetPath, oldPath, overwrite: true);
+                        entry.ExtractToFile(targetPath, overwrite: true);
+                        return;
+                    }
+
+                    throw;
+                }
+
+                Thread.Sleep(250);
+            }
+        }
+    }
+
+    private static void CopyFileWithRenameFallback(string sourcePath, string targetPath)
+    {
+        try
+        {
+            File.Copy(sourcePath, targetPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (File.Exists(targetPath))
+            {
+                string oldPath = $"{targetPath}.{Guid.NewGuid():N}.old";
+                File.Move(targetPath, oldPath, overwrite: true);
+                File.Copy(sourcePath, targetPath, overwrite: true);
+                return;
+            }
+
+            throw;
+        }
+    }
+
+    private static void CleanupStaleOldFiles(string installDir)
+    {
+        try
+        {
+            foreach (string oldFile in Directory.EnumerateFiles(installDir, "*.old"))
+            {
+                DeleteFileIfExists(oldFile);
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private static void KillRunningAppInstances()
     {
+        bool killedAny = false;
         foreach (var proc in Process.GetProcessesByName("NOXdock.App"))
         {
             try
             {
                 proc.Kill(entireProcessTree: true);
                 proc.WaitForExit(3000);
+                killedAny = true;
             }
             catch (Exception)
             {
             }
+            finally
+            {
+                proc.Dispose();
+            }
+        }
+
+        if (killedAny)
+        {
+            Thread.Sleep(300);
         }
     }
 
@@ -482,8 +562,18 @@ public sealed partial class InstallerWindow : Window
 
     private void ReportProgress(int percent, string message)
     {
+        if (_hasFailed)
+        {
+            return;
+        }
+
         Dispatcher.UIThread.Post(() =>
         {
+            if (_hasFailed)
+            {
+                return;
+            }
+
             InstallProgressBar.Value = percent;
             ProgressDetail.Text = message;
         });

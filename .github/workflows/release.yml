@@ -46,6 +46,7 @@ jobs:
           $stageDir = "artifacts\publish-app"
           New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
           dotnet publish src\NOXdock.App\NOXdock.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:RestoreLockedMode=false -o $stageDir
+          Remove-Item (Join-Path $stageDir "*.pdb"),(Join-Path $stageDir "*.xml") -Force -ErrorAction SilentlyContinue
           Copy-Item -Force "src\NOXdock.App\Assets\noxdock.ico" (Join-Path $stageDir "noxdock.ico")
           New-Item -ItemType Directory -Force -Path "src\NOXdock.Installer\Payload" | Out-Null
           Compress-Archive -Path "$stageDir\*" -DestinationPath "src\NOXdock.Installer\Payload\NOXdockPayload.zip" -CompressionLevel Optimal
