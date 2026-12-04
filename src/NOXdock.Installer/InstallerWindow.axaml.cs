@@ -296,7 +296,7 @@ public sealed partial class InstallerWindow : Window
             Directory.CreateDirectory(startMenuDir);
             CreateShortcut(Path.Combine(startMenuDir, "NOXdock.lnk"), appExePath, string.Empty, installDir, iconPath, "Launch NOXdock Dynamic Island");
             CreateShortcut(Path.Combine(startMenuDir, "NOXdock Settings.lnk"), appExePath, "--settings", installDir, iconPath, "Configure NOXdock Notch & Settings");
-            CreateShortcut(Path.Combine(startMenuDir, "Uninstall NOXdock.lnk"), uninstallerExePath, "--uninstall", installDir, iconPath, "Uninstall NOXdock");
+            DeleteFileIfExists(Path.Combine(startMenuDir, "Uninstall NOXdock.lnk"));
         }
 
         ReportProgress(95, "Registering Windows startup & uninstall entry...");

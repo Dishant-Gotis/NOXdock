@@ -94,11 +94,20 @@ public sealed class SettingsAndShellTests
 
         dev.Emit(new DeveloperAgentSession("agy-1", "Antigravity IDE", "Working...", "Editing file", DateTimeOffset.Now));
 
+        Assert.True(vm.IsAiBridgeConnected);
         Assert.True(vm.IsDeveloperActive);
         Assert.True(vm.ShowNotchDeveloper);
         Assert.Equal("Antigravity", vm.DeveloperNotchAgentLabel);
         Assert.Equal("Working...", vm.DeveloperNotchStatusLabel);
         Assert.Equal("Antigravity", vm.HomeAiTitle);
+
+        vm.SelectAiAgentTab("Codex");
+        Assert.True(vm.IsCodexTabSelected);
+        Assert.Equal("Codex CLI", vm.ClaudeModuleHeader);
+
+        vm.SelectAiAgentTab("Antigravity");
+        Assert.True(vm.IsAntigravityTabSelected);
+        Assert.Equal("Antigravity IDE", vm.ClaudeModuleHeader);
 
         dev.Emit(new DeveloperAgentSession("agy-1", "AI Bridge", "Idle", "Waiting", DateTimeOffset.Now));
         Assert.False(vm.IsDeveloperActive);

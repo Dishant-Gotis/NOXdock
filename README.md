@@ -77,7 +77,7 @@ NOXdock fixes both:
 2. Run it — pick your install folder, shortcuts, and whether you want it on Windows startup.
 3. Done. Look at the top-center of your screen (and check your system tray if you want Settings).
 
-> **To uninstall later:** Open Windows **Settings → Apps → Installed apps → NOXdock → Uninstall**, or run `Uninstall NOXdock` from the Start Menu. You'll get a choice to keep your settings or delete all data.
+> **To uninstall later:** Open Windows **Settings → Apps → Installed apps → NOXdock → Uninstall**. You'll get a choice to keep your settings or delete all data.
 
 ---
 

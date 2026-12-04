@@ -62,6 +62,16 @@
       <Setter Property="Background" Value="#33FFFFFF" />
       <Setter Property="BorderBrush" Value="#4DFFFFFF" />
     </Style>
+    <Style Selector="Button.pill-btn.active">
+      <Setter Property="Background" Value="#F2FFFFFF" />
+      <Setter Property="BorderBrush" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="#09090B" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pill-btn.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FFFFFFFF" />
+      <Setter Property="BorderBrush" Value="#FFFFFF" />
+    </Style>
 
     <Style Selector="Button.menu-tile">
       <Setter Property="Background" Value="#1AFFFFFF" />
@@ -529,12 +539,20 @@
                   </Grid>
                 </Grid>
 
-                <!-- 2. CLAUDE / AI ACTIVITY MODULE -->
+                <!-- 2. AI BRIDGE MODULE (Antigravity, Claude Code, Codex) -->
                 <Grid IsVisible="{Binding IsClaudeActive}" RowDefinitions="Auto,*" RowSpacing="6" VerticalAlignment="Center">
-                  <StackPanel Grid.Row="0" Spacing="1">
-                    <TextBlock Text="AI BRIDGE" FontSize="10" FontWeight="Bold" Foreground="#A1A1AA" />
-                    <TextBlock Text="{Binding ClaudeModuleHeader}" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" />
-                  </StackPanel>
+                  <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Grid.Column="0" Spacing="1">
+                      <TextBlock Text="AI BRIDGE" FontSize="10" FontWeight="Bold" Foreground="#A1A1AA" />
+                      <TextBlock Text="{Binding ClaudeModuleHeader}" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Classes="pill-btn" Classes.active="{Binding IsAutoAgentTabSelected}" Content="Auto" Command="{Binding SelectAiAgentTabCommand}" CommandParameter="Auto" FontSize="10" Padding="8 3" />
+                      <Button Classes="pill-btn" Classes.active="{Binding IsAntigravityTabSelected}" Content="Antigravity" Command="{Binding SelectAiAgentTabCommand}" CommandParameter="Antigravity" FontSize="10" Padding="8 3" />
+                      <Button Classes="pill-btn" Classes.active="{Binding IsClaudeTabSelected}" Content="Claude" Command="{Binding SelectAiAgentTabCommand}" CommandParameter="Claude" FontSize="10" Padding="8 3" />
+                      <Button Classes="pill-btn" Classes.active="{Binding IsCodexTabSelected}" Content="Codex" Command="{Binding SelectAiAgentTabCommand}" CommandParameter="Codex" FontSize="10" Padding="8 3" />
+                    </StackPanel>
+                  </Grid>
 
                   <!-- Live Thinking / Session Status Card (shown when no question/approval is pending) -->
                   <Border Grid.Row="1"
@@ -551,6 +569,7 @@
                       </StackPanel>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Button Content="Connect"
+                                IsVisible="{Binding !IsAiBridgeConnected}"
                                 Command="{Binding ConnectClaudeDirectCommand}"
                                 Background="#C5EB7C"
                                 Foreground="#09090B"
@@ -559,12 +578,27 @@
                                 CornerRadius="12"
                                 Padding="12 6"
                                 Cursor="Hand" />
+                        <Border IsVisible="{Binding IsAiBridgeConnected}"
+                                Background="#2610B981"
+                                BorderBrush="#5510B981"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="8 4"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="Connected ✓" FontSize="10" FontWeight="SemiBold" Foreground="#A7F3D0" />
+                        </Border>
+                        <Button Classes="pill-btn"
+                                IsVisible="{Binding IsAiBridgeConnected}"
+                                Content="Test"
+                                Command="{Binding TestAiBridgeCommand}"
+                                FontSize="11"
+                                Padding="9 5" />
                         <Button Classes="pill-btn"
                                 Content="Settings"
                                 Command="{Binding OpenSettingsCommand}"
                                 CommandParameter="Connections"
                                 FontSize="11"
-                                Padding="10 6" />
+                                Padding="10 5" />
                       </StackPanel>
                     </Grid>
                   </Border>
@@ -1103,7 +1137,7 @@
                     <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="claude">
                       <StackPanel Spacing="4">
                         <PathIcon Data="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.5 5.7 21l2.3-7.2L2 9.2h7.6L12 2z" Width="15" Height="15" HorizontalAlignment="Center" />
-                        <TextBlock Text="Claude" FontSize="10" HorizontalAlignment="Center" />
+                        <TextBlock Text="AI Bridge" FontSize="10" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
                     <Button Classes="menu-tile" Width="88" Margin="4" Command="{Binding SelectModuleCommand}" CommandParameter="focus">
@@ -1179,10 +1213,10 @@
                     </StackPanel>
                   </Button>
 
-                  <Button Classes="rail-btn" Classes.active="{Binding IsClaudeActive}" Command="{Binding SelectModuleCommand}" CommandParameter="claude" ToolTip.Tip="Claude Code">
+                  <Button Classes="rail-btn" Classes.active="{Binding IsClaudeActive}" Command="{Binding SelectModuleCommand}" CommandParameter="claude" ToolTip.Tip="AI Bridge (Antigravity · Claude · Codex)">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <PathIcon Data="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.5 5.7 21l2.3-7.2L2 9.2h7.6L12 2z" Width="13" Height="13" VerticalAlignment="Center" />
-                      <TextBlock Text="CLAUDE" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsClaudeActive}" VerticalAlignment="Center" />
+                      <TextBlock Text="AI" FontSize="10" FontWeight="Bold" IsVisible="{Binding IsClaudeActive}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
 

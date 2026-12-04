@@ -30,6 +30,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDeveloperActivityProvider? _developerActivityProvider;
     private readonly DispatcherTimer? _clockTimer;
     private readonly IslandShellCoordinator _shellCoordinator = new();
+    private readonly Dictionary<string, DeveloperAgentSession> _agentSessions = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset? _callStartedAt;
     private DateTimeOffset _peekExpiresAt;
     private DateTimeOffset _developerActiveExpiresAt;
@@ -359,7 +360,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     // Two-Way AI Agent Handshake (O-007)
     [ObservableProperty]
-    public partial string ClaudeModuleHeader { get; set; } = "Claude Code";
+    public partial string ClaudeModuleHeader { get; set; } = "AI Bridge";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAutoAgentTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsAntigravityTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsClaudeTabSelected))]
+    [NotifyPropertyChangedFor(nameof(IsCodexTabSelected))]
+    public partial string SelectedAiAgentTab { get; set; } = "Auto";
+
+    public bool IsAutoAgentTabSelected => SelectedAiAgentTab == "Auto";
+    public bool IsAntigravityTabSelected => SelectedAiAgentTab == "Antigravity";
+    public bool IsClaudeTabSelected => SelectedAiAgentTab == "Claude";
+    public bool IsCodexTabSelected => SelectedAiAgentTab == "Codex";
+
+    [ObservableProperty]
+    public partial bool IsAiBridgeConnected { get; set; }
 
     [ObservableProperty]
     public partial string DeveloperNotchAgentLabel { get; set; } = "AI";
@@ -1245,20 +1261,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public async Task ConnectClaudeDirectAsync()
     {
-        if (!Settings.IsClaudeCodeEnabled || !AgentHookInstaller.IsClaudeHookInstalled())
+        Settings.InstallClaudeHook();
+        SyncClaudeStatusText();
+        await Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    public async Task TestAiBridgeAsync() => await Settings.TestAgentHandshakeAsync();
+
+    [RelayCommand]
+    public void SelectAiAgentTab(string? tab)
+    {
+        if (string.IsNullOrWhiteSpace(tab))
         {
-            Settings.InstallClaudeHook();
-            SyncClaudeStatusText();
             return;
         }
 
-        await Settings.TestAgentHandshakeAsync();
+        SelectedAiAgentTab = tab;
+        RefreshSelectedAiAgentCard();
     }
 
     [RelayCommand]
     public void OpenAiStatusCard()
     {
-        if (IsDeveloperActive || HasPendingAgentApproval || Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled)
+        if (IsAiBridgeConnected || IsDeveloperActive || HasPendingAgentApproval || Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled)
         {
             SelectModule("claude");
             return;
@@ -1269,20 +1295,85 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void SyncClaudeStatusText()
     {
-        if (Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled)
+        IsAiBridgeConnected = IsDeveloperActive
+            || HasPendingAgentApproval
+            || _agentSessions.Count > 0
+            || Settings.IsClaudeCodeEnabled
+            || Settings.IsCodexEnabled
+            || AgentHookInstaller.IsClaudeHookInstalled()
+            || AgentHookInstaller.IsCodexMcpInstalled();
+
+        RefreshSelectedAiAgentCard();
+    }
+
+    private void RefreshSelectedAiAgentCard()
+    {
+        if (SelectedAiAgentTab is "Antigravity" or "Claude" or "Codex")
         {
+            if (_agentSessions.TryGetValue(SelectedAiAgentTab, out var known))
+            {
+                ClaudeModuleHeader = known.AgentName;
+                ClaudeCodeStatusTitle = $"{known.AgentName} · {known.Status}";
+                ClaudeCodeStatusSubtitle = known.CurrentTask;
+                return;
+            }
+
+            switch (SelectedAiAgentTab)
+            {
+                case "Antigravity":
+                    ClaudeModuleHeader = "Antigravity IDE";
+                    bool agyConfigured = File.Exists(AgentHookInstaller.GetAntigravityMcpPath());
+                    ClaudeCodeStatusTitle = agyConfigured ? "Antigravity IDE · Ready" : "Antigravity IDE · Not wired";
+                    ClaudeCodeStatusSubtitle = agyConfigured
+                        ? "Live transcript & MCP watcher active · Waiting for turn..."
+                        : "Click Connect to wire Antigravity MCP & live watcher.";
+                    break;
+                case "Codex":
+                    ClaudeModuleHeader = "Codex CLI";
+                    bool codexConfigured = Settings.IsCodexEnabled || AgentHookInstaller.IsCodexMcpInstalled();
+                    ClaudeCodeStatusTitle = codexConfigured ? "Codex · Ready" : "Codex · Not wired";
+                    ClaudeCodeStatusSubtitle = codexConfigured
+                        ? "Codex MCP (~/.codex/config.toml) & WAL watcher active."
+                        : "Click Connect to wire ~/.codex/config.toml.";
+                    break;
+                default:
+                    ClaudeModuleHeader = "Claude Code";
+                    bool claudeConfigured = Settings.IsClaudeCodeEnabled && AgentHookInstaller.IsClaudeHookInstalled();
+                    ClaudeCodeStatusTitle = claudeConfigured ? "Claude Code · Ready" : "Claude Code · Not wired";
+                    ClaudeCodeStatusSubtitle = claudeConfigured
+                        ? Settings.ClaudeBridgeStatusText
+                        : "Click Connect to wire ~/.claude/settings.json hooks.";
+                    break;
+            }
+
+            return;
+        }
+
+        if (!IsDeveloperActive && _agentSessions.Count > 0)
+        {
+            var latest = _agentSessions.Values.OrderByDescending(s => s.UpdatedAt).First();
+            ClaudeModuleHeader = latest.AgentName;
+            ClaudeCodeStatusTitle = $"{latest.AgentName} · {latest.Status}";
+            ClaudeCodeStatusSubtitle = latest.CurrentTask;
+            return;
+        }
+
+        if (IsAiBridgeConnected)
+        {
+            ClaudeModuleHeader = "AI Bridge";
             ClaudeCodeStatusTitle = "AI Bridge connected · Listening";
-            ClaudeCodeStatusSubtitle = Settings.ClaudeBridgeStatusText;
+            ClaudeCodeStatusSubtitle = "Antigravity IDE · Claude Code · Codex";
             if (!IsDeveloperActive)
             {
                 HomeAiTitle = "AI Ready";
-                HomeAiSubtitle = "Claude · Antigravity · Codex";
+                HomeAiSubtitle = "Antigravity · Claude · Codex";
             }
         }
         else
         {
-            ClaudeCodeStatusTitle = "See right away what Claude Code is doing";
-            ClaudeCodeStatusSubtitle = "Working, a question, done or an error: NOXdock shows it live.";
+            ClaudeModuleHeader = "AI Bridge";
+            ClaudeCodeStatusTitle = "Connect Antigravity, Claude Code & Codex";
+            ClaudeCodeStatusSubtitle = "Working, thinking, or approvals: NOXdock shows it live.";
             HomeAiTitle = "Connect";
             HomeAiSubtitle = "in Settings";
         }
@@ -1316,10 +1407,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         void Apply()
         {
-            ClaudeModuleHeader = session.AgentName;
-            ClaudeCodeStatusTitle = $"{session.AgentName} · {session.Status}";
-            ClaudeCodeStatusSubtitle = session.CurrentTask;
-
             string shortAgent = session.AgentName.StartsWith("Antigravity", StringComparison.OrdinalIgnoreCase)
                 ? "Antigravity"
                 : session.AgentName.StartsWith("Claude", StringComparison.OrdinalIgnoreCase)
@@ -1327,6 +1414,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     : session.AgentName.StartsWith("Codex", StringComparison.OrdinalIgnoreCase)
                         ? "Codex"
                         : session.AgentName;
+
+            if (shortAgent is "Antigravity" or "Claude" or "Codex")
+            {
+                _agentSessions[shortAgent] = session;
+                IsAiBridgeConnected = true;
+            }
+
+            if (string.Equals(SelectedAiAgentTab, shortAgent, StringComparison.OrdinalIgnoreCase)
+                || (SelectedAiAgentTab == "Auto" && shortAgent is "Antigravity" or "Claude" or "Codex"))
+            {
+                ClaudeModuleHeader = session.AgentName;
+                ClaudeCodeStatusTitle = $"{session.AgentName} · {session.Status}";
+                ClaudeCodeStatusSubtitle = session.CurrentTask;
+            }
+            else if (SelectedAiAgentTab == "Auto" && session.Status == "Idle")
+            {
+                RefreshSelectedAiAgentCard();
+            }
 
             bool isWorking = session.Status.Contains("Working", StringComparison.OrdinalIgnoreCase)
                 || session.Status.Contains("Thinking", StringComparison.OrdinalIgnoreCase)
@@ -1354,8 +1459,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             else if (!HasPendingAgentApproval)
             {
                 IsDeveloperActive = false;
-                HomeAiTitle = Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled ? "AI Ready" : "Connect";
-                HomeAiSubtitle = session.Status;
+                HomeAiTitle = IsAiBridgeConnected || Settings.IsClaudeCodeEnabled || Settings.IsCodexEnabled ? "AI Ready" : "Connect";
+                HomeAiSubtitle = IsAiBridgeConnected ? "Antigravity · Claude · Codex" : session.Status;
             }
         }
 
